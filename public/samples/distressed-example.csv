@@ -1,0 +1,2 @@
+property_name,address,county,units,case_number,case_type,filing_date,lender,amount_owed,source_url
+EXAMPLE North Trail Court,6100 Example N Tamiami Trl Sarasota FL 34243,Sarasota,20,2026-CA-00EXMPL5,foreclosure,2026-08-14,Example Community Bank,1890000,https://www.sarasotaclerk.com/

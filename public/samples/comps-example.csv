@@ -1,0 +1,7 @@
+name,address,city,county,sale_date,price,units,sf,year_built,noi,cap_rate,source
+EXAMPLE Bahia Vista Gardens,1800 Example Bahia Vista St,Sarasota,Sarasota,2025-08,4150000,28,22400,1983,232000,,EXAMPLE dataset (fictional)
+EXAMPLE Gulf Gate Villas,6500 Example Gateway Ave,Sarasota,Sarasota,2025-05,2980000,20,15800,1979,,5.6,EXAMPLE dataset (fictional)
+EXAMPLE Tamiami Court,3300 Example Tamiami Trl,Sarasota,Sarasota,2025-11,5600000,36,29500,1988,318000,,EXAMPLE dataset (fictional)
+EXAMPLE Bradenton Palms,2100 Example 9th St W,Bradenton,Manatee,2025-03,3350000,24,19900,1984,,5.9,EXAMPLE dataset (fictional)
+EXAMPLE Fruitville Commons,4400 Example Fruitville Rd,Sarasota,Sarasota,2026-01,2450000,16,12800,1974,138000,,EXAMPLE dataset (fictional)
+EXAMPLE Venice Isles,900 Example Venice Ave,Venice,Sarasota,2026-04,3900000,24,21000,1990,,,EXAMPLE dataset (fictional)

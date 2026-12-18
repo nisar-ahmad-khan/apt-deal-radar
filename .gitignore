@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+data/db.json
+.env
+.env.local
+*.log
+next-env.d.ts
+tsconfig.tsbuildinfo

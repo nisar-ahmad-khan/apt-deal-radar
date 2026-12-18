@@ -1,0 +1,13 @@
+{
+  "plans": [
+    {"id":"trial","name":"Free trial","priceMonthly":0,"days":7,"credits":3},
+    {"id":"scout","name":"Scout","priceMonthly":49,"credits":15,"distressedCounties":1},
+    {"id":"pro","name":"Pro","priceMonthly":99,"priceYearly":990,"credits":50,"distressedCounties":"all","alerts":true},
+    {"id":"team","name":"Team","priceMonthly":249,"credits":200,"seats":3}
+  ],
+  "creditPacks": [{"credits":10,"price":15},{"credits":50,"price":50}],
+  "rules": {"fullUnderwrite":1,"quickScreen":0,"dailyCap":25},
+  "defaultModel": "grok-4.3",
+  "memoModel": "grok-4.7",
+  "estCostPerDealUSD": {"ai":0.15,"data":0.20}
+}

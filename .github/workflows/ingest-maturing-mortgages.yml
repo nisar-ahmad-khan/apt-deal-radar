@@ -1,0 +1,40 @@
+name: Ingest Multifamily Maturing Mortgages
+
+on:
+  schedule:
+    # Daily at 10:00 UTC (before Vercel's 11:00 UTC /api/alerts/run cron)
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+    inputs:
+      max_maturity_months:
+        description: "Max months until maturity (e.g. 12, 18, 24)"
+        required: false
+        default: "24"
+      state_filter:
+        description: "State filter (ALL or 2-letter code like FL)"
+        required: false
+        default: "ALL"
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: bots/maturing_mortgages/requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install -r bots/maturing_mortgages/requirements.txt
+
+      - name: Run SEC EDGAR + HUD + GSE template ingestion
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'YieldWrenBot/1.0 (contact@yieldwren.com)' }}
+          MAX_MATURITY_MONTHS: ${{ github.event.inputs.max_maturity_months || '24' }}
+          STATE_FILTER: ${{ github.event.inputs.state_filter || 'ALL' }}
+        run: python bots/maturing_mortgages/run_all.py

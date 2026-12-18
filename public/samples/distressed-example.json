@@ -1,0 +1,6 @@
+[
+  {"property_name":"EXAMPLE Siesta Pines Apartments","address":"2750 Example Siesta Dr, Sarasota, FL 34239","county":"Sarasota","units":32,"case_number":"2026-CA-00EXMPL1","case_type":"pre-foreclosure","filing_date":"2026-09-18","lender":"Example Regional Bank","amount_owed":3150000,"source_url":"https://www.sarasotaclerk.com/"},
+  {"property_name":"EXAMPLE Manatee River Flats","address":"1200 Example Riverside Dr, Bradenton, FL 34208","county":"Manatee","units":24,"case_number":"2026-CA-00EXMPL2","case_type":"foreclosure","filing_date":"2026-07-02","lender":"Example CMBS Trust 2019-C7","amount_owed":2480000,"source_url":"https://www.manateeclerk.com/"},
+  {"property_name":"EXAMPLE Seminole Heights Lofts","address":"5100 Example Florida Ave, Tampa, FL 33603","county":"Hillsborough","units":48,"case_number":"26-CA-00EXMPL3","case_type":"REO","filing_date":"2026-05-21","lender":"Example Federal Savings","amount_owed":5900000,"source_url":"https://www.hillsclerk.com/"},
+  {"property_name":"EXAMPLE Gulfport Courtyards","address":"4800 Example Gulfport Blvd S, Gulfport, FL 33707","county":"Pinellas","units":16,"case_number":"26-00EXMPL4-CI","case_type":"pre-foreclosure","filing_date":"2026-10-08","lender":"Example Debt Fund II LP","amount_owed":1720000,"source_url":"https://www.mypinellasclerk.gov/"}
+]

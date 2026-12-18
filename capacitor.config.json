@@ -1,0 +1,12 @@
+{
+  "appId": "com.yieldwren.app",
+  "appName": "YieldWren",
+  "webDir": "mobile-shell",
+  "server": {
+    "url": "https://app.yieldwren.com",
+    "cleartext": false,
+    "allowNavigation": ["app.yieldwren.com", "*.vercel.app"]
+  },
+  "ios": { "contentInset": "automatic", "backgroundColor": "#0F2A44" },
+  "android": { "backgroundColor": "#0F2A44" }
+}
