@@ -24,7 +24,14 @@ from common import (
     within_maturity_window,
 )
 
-HUD_LANDING_URL = "https://www.hud.gov/program_offices/housing/comp/mf_fhasl"
+# HUD moved this page in its 2025 site redesign; try the current address first, then the older ones.
+HUD_LANDING_URLS = [
+    "https://www.hud.gov/hud-partners/multifamily-fhasl-active",
+    "https://www.hud.gov/program_offices/housing/comp/mf_fhasl_active",
+    "https://www.hud.gov/program_offices/housing/comp/mf_fhasl",
+]
+HUD_LANDING_URL = HUD_LANDING_URLS[0]
+HUD_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; YieldWrenBot/1.0)"}
 HUD_GIS_CSV_URL = os.environ.get(
     "HUD_GIS_CSV_URL",
     "https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/Insured_Multifamily_Properties/FeatureServer/0/query"
@@ -36,23 +43,30 @@ def find_hud_active_url() -> str:
     override = os.environ.get("HUD_ACTIVE_URL", "").strip()
     if override:
         return override
-    r = requests.get(HUD_LANDING_URL, timeout=45, headers={"User-Agent": "YieldWrenBot/1.0"})
-    r.raise_for_status()
-    # Look for Active MF Insured Mortgage spreadsheet link (.xlsx / .xls / .csv)
-    matches = re.findall(r'href=["\']([^"\']+\.(?:xlsx?|csv))["\']', r.text, flags=re.I)
-    for href in matches:
-        if any(k in href.lower() for k in ("active", "mf_ins", "fhasl", "insur")):
-            return urljoin(HUD_LANDING_URL, href)
-    if matches:
-        return urljoin(HUD_LANDING_URL, matches[0])
-    raise RuntimeError("Could not locate Active MF Insured Mortgage download link on HUD page.")
+    errors: list[str] = []
+    for landing in HUD_LANDING_URLS:
+        try:
+            r = requests.get(landing, timeout=45, headers=HUD_HEADERS)
+            r.raise_for_status()
+        except Exception as exc:
+            errors.append(f"{landing}: {exc}")
+            continue
+        # Look for the Active MF Insured Mortgages spreadsheet link (.xlsx / .xls / .csv)
+        matches = re.findall(r'href=["\']([^"\']+\.(?:xlsx?|csv))["\']', r.text, flags=re.I)
+        for href in matches:
+            if any(k in href.lower() for k in ("active", "mf_ins", "fhasl", "insur")):
+                return urljoin(landing, href)
+        if matches:
+            return urljoin(landing, matches[0])
+        errors.append(f"{landing}: no spreadsheet link found")
+    raise RuntimeError("Could not locate the Active MF Insured Mortgages download. Tried: " + " | ".join(errors))
 
 
 def fetch_hud_addresses() -> dict[str, dict[str, str]]:
     """Map FHA Project Number -> street address / county / units from HUD Open Data."""
     out: dict[str, dict[str, str]] = {}
     try:
-        r = requests.get(HUD_GIS_CSV_URL, timeout=90, headers={"User-Agent": "YieldWrenBot/1.0"})
+        r = requests.get(HUD_GIS_CSV_URL, timeout=90, headers=HUD_HEADERS)
         r.raise_for_status()
         reader = csv.DictReader(io.StringIO(r.text))
         for row in reader:
@@ -129,7 +143,7 @@ def pick_col(row: dict[str, Any], *needles: str) -> Any:
 def run(max_months: int = 24, state_filter: str = "ALL") -> int:
     sb = get_supabase()
     url = find_hud_active_url()
-    r = requests.get(url, timeout=90, headers={"User-Agent": "YieldWrenBot/1.0"})
+    r = requests.get(url, timeout=90, headers=HUD_HEADERS)
     r.raise_for_status()
     rows = iter_rows_from_bytes(r.content, url)
     addr_map = fetch_hud_addresses()

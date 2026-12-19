@@ -12,7 +12,7 @@ import ingest_hud
 def main() -> int:
     max_months = int(os.environ.get("MAX_MATURITY_MONTHS", "24"))
     state_filter = os.environ.get("STATE_FILTER", "ALL")
-    max_filings = int(os.environ.get("EDGAR_MAX_FILINGS", "20"))
+    max_filings = int(os.environ.get("EDGAR_MAX_FILINGS", "100"))
 
     failures = 0
     for name, fn in (
@@ -26,7 +26,8 @@ def main() -> int:
             failures += 1
             print(f"[error] {name}: {exc}", file=sys.stderr)
 
-    return 1 if failures == 3 else 0
+    # Fail the GitHub Actions run if any source breaks, so a broken source is noticed instead of silently saving nothing.
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

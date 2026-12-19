@@ -53,32 +53,47 @@ def first_child_text(parent: ET.Element, *names: str) -> str:
     return ""
 
 
-def find_cmbs_xml_urls(max_filings: int = 25, lookback_days: int = 45) -> list[tuple[str, str, str]]:
-    """Return list of (cik, adsh, xml_url) for recent ABS-EE CMBS filings."""
+def find_cmbs_xml_urls(max_filings: int = 100, lookback_days: int = 45) -> list[tuple[str, str, str]]:
+    """Return list of (cik, adsh, xml_url) for the newest ABS-EE filing of each CMBS trust.
+
+    EDGAR full-text search does not index the loan-tape XML, so we find CMBS trusts by name
+    ("Mortgage Trust") and page through every hit. Each trust files monthly; keep only its newest filing.
+    """
     end_dt = date.today()
     start_dt = end_dt - timedelta(days=lookback_days)
-    r = sec_get(
-        EFTS_URL,
-        params={
-            "q": '"MF"',
-            "forms": "ABS-EE",
-            "dateRange": "custom",
-            "startdt": start_dt.isoformat(),
-            "enddt": end_dt.isoformat(),
-        },
-    )
-    hits = r.json().get("hits", {}).get("hits", [])
-    seen_adsh: set[str] = set()
-    out: list[tuple[str, str, str]] = []
+    newest: dict[str, tuple[str, str]] = {}  # cik -> (file_date, adsh)
+    offset = 0
+    while True:
+        r = sec_get(
+            EFTS_URL,
+            params={
+                "q": '"Mortgage Trust"',
+                "forms": "ABS-EE",
+                "dateRange": "custom",
+                "startdt": start_dt.isoformat(),
+                "enddt": end_dt.isoformat(),
+                "from": offset,
+            },
+        )
+        page = r.json().get("hits", {})
+        hits = page.get("hits", [])
+        for h in hits:
+            src = h.get("_source", {})
+            adsh = src.get("adsh") or ""
+            ciks = src.get("ciks") or []
+            if not adsh or not ciks:
+                continue
+            cik_int = str(int(ciks[0]))
+            fdate = src.get("file_date") or ""
+            if cik_int not in newest or fdate > newest[cik_int][0]:
+                newest[cik_int] = (fdate, adsh)
+        offset += len(hits)
+        total = int((page.get("total") or {}).get("value") or 0)
+        if not hits or offset >= total or offset >= 1000:
+            break
 
-    for h in hits:
-        src = h.get("_source", {})
-        adsh = src.get("adsh") or ""
-        ciks = src.get("ciks") or []
-        if not adsh or not ciks or adsh in seen_adsh:
-            continue
-        seen_adsh.add(adsh)
-        cik_int = str(int(ciks[0]))
+    out: list[tuple[str, str, str]] = []
+    for cik_int, (_, adsh) in sorted(newest.items(), key=lambda kv: kv[1][0], reverse=True):
         adsh_nodash = adsh.replace("-", "")
         idx_url = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{adsh_nodash}/index.json"
         try:
@@ -112,6 +127,7 @@ def parse_cmbs_xml(
     source_url: str,
     max_months: int = 24,
     state_filter: str = "ALL",
+    trust_id: str = "",
 ) -> tuple[int, list[dict[str, Any]]]:
     """Stream-parse CMBS Schedule AL XML and return (scanned_assets, maturing_mf_leads)."""
     scanned = 0
@@ -205,7 +221,9 @@ def parse_cmbs_xml(
                 if 0 < rate <= 1.0:
                     rate *= 100.0
 
-                loan_id = f"CMBS-{asset_num}" + (f"-{idx+1}" if len(targets) > 1 else "")
+                # Asset numbers restart at 1 in every trust, so prefix the trust's CIK to keep ids unique.
+                prefix = f"CMBS-{trust_id}-" if trust_id else "CMBS-"
+                loan_id = f"{prefix}{asset_num}" + (f"-{idx+1}" if len(targets) > 1 else "")
                 leads.append(
                     make_lead_row(
                         loan_id=loan_id,
@@ -232,16 +250,16 @@ def parse_cmbs_xml(
     return scanned, leads
 
 
-def run(max_months: int = 24, state_filter: str = "ALL", max_filings: int = 20) -> int:
+def run(max_months: int = 24, state_filter: str = "ALL", max_filings: int = 100) -> int:
     sb = get_supabase()
     filings = find_cmbs_xml_urls(max_filings=max_filings)
     total_scanned = 0
     all_leads: list[dict[str, Any]] = []
-    for _, _, xml_url in filings:
+    for cik, _, xml_url in filings:
         try:
             res = sec_get(xml_url, timeout=90)
             scanned, leads = parse_cmbs_xml(
-                res.content, source_url=xml_url, max_months=max_months, state_filter=state_filter
+                res.content, source_url=xml_url, max_months=max_months, state_filter=state_filter, trust_id=cik
             )
             total_scanned += scanned
             all_leads.extend(leads)
@@ -263,5 +281,5 @@ def run(max_months: int = 24, state_filter: str = "ALL", max_filings: int = 20) 
 if __name__ == "__main__":
     months = int(os.environ.get("MAX_MATURITY_MONTHS", "24"))
     state = os.environ.get("STATE_FILTER", "ALL")
-    filings = int(os.environ.get("EDGAR_MAX_FILINGS", "20"))
+    filings = int(os.environ.get("EDGAR_MAX_FILINGS", "100"))
     run(max_months=months, state_filter=state, max_filings=filings)
