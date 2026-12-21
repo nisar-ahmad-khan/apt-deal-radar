@@ -8,7 +8,9 @@ Zero-LLM job that adds owner names and mailing addresses to APT-DEAL-RADAR.
 - **Keeps:** apartment parcels (use codes `003` = 10+ units, `008` = under 10 units) with at least `MIN_UNITS` units
   (default 5), into the `fl_parcels` table.
 - **Attaches owners:** Florida leads in `distressed` get `owner_name`, `owner_mailing_address` and `owner_parcel_id`
-  when their street address + ZIP matches a parcel.
+  when their street address + ZIP matches a parcel, or, when the agency lists another door of the same complex,
+  when a parcel in the same ZIP has nearly the same unit count and its owner name or street holds every word of the
+  property's name. `attach_only=true` re-runs only this matching step.
 - **Schedule:** monthly, `.github/workflows/ingest-fl-owners.yml` (the roll changes once a year).
 
 Before the first run, create the table and columns once: run `supabase/add_fl_owners.sql` in the Supabase SQL Editor.

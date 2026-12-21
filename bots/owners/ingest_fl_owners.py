@@ -33,6 +33,7 @@ NAL_ROOT = "/property/dataportal/Documents/PTO Data Portal/Tax Roll Data Files/N
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; YieldWrenBot/1.0)", "Accept": "application/json;odata=nometadata"}
 APARTMENT_CODES = {"003", "008"}  # 003 = multifamily 10+ units, 008 = multifamily fewer than 10 units
 MIN_UNITS = int(os.environ.get("MIN_UNITS", "5"))
+ATTACH_ONLY = os.environ.get("ATTACH_ONLY", "").strip() in ("1", "true", "yes")  # skip the download, redo matching only
 COUNTY_FILTER = {c.strip().lower() for c in os.environ.get("COUNTIES", "ALL").split(",") if c.strip()} - {"all"}
 
 # ---------------------------------------------------------------- address matching
@@ -203,15 +204,46 @@ def mailing(p: dict[str, Any]) -> str:
     return ", ".join(x for x in (p.get("owner_address") or "", p.get("owner_city") or "", tail) if x)
 
 
-def find_parcel(sb: Any, key: str) -> dict[str, Any] | None:
+NAME_STOPWORDS = {
+    "APARTMENTS", "APARTMENT", "APTS", "APT", "THE", "AT", "OF", "AND", "HOMES", "HOME", "TOWNHOMES",
+    "RESIDENCES", "COMPLEX", "PHASE", "I", "II", "III", "IV", "LLC", "LP", "LTD", "INC",
+}
+
+
+def name_tokens(name: str) -> set[str]:
+    return {t for t in re.sub(r"[^A-Z0-9 ]", " ", (name or "").upper()).split() if len(t) >= 3 and t not in NAME_STOPWORDS}
+
+
+def find_by_name(sb: Any, cols: str, lead: dict[str, Any]) -> list[dict[str, Any]]:
+    """Agency addresses are sometimes another door of the same complex ('1800 Woodwinds Dr' vs '1701 WOODWINDS CIR').
+    Accept a parcel in the same ZIP with nearly the same unit count whose owner name or street holds every word of
+    the property's name."""
+    zips = re.findall(r"\b(\d{5})(?:-\d{4})?\b", lead.get("address") or "")
+    words, units = name_tokens(lead.get("property_name") or ""), int(lead.get("units") or 0)
+    if not zips or not words or units < MIN_UNITS:
+        return []
+    near = sb.table("fl_parcels").select(cols + ",address").eq("zip", zips[-1]).execute().data
+    tol = max(2, round(units * 0.05))
+    return [
+        p for p in near
+        if abs((p.get("units") or 0) - units) <= tol
+        and words <= (name_tokens(p.get("owner_name") or "") | name_tokens(p.get("address") or ""))
+    ]
+
+
+def find_parcel(sb: Any, key: str, lead: dict[str, Any]) -> dict[str, Any] | None:
     cols = "id,units,owner_name,owner_address,owner_city,owner_state,owner_zip,address_key"
-    hits = sb.table("fl_parcels").select(cols).eq("address_key", key).execute().data
-    if not hits:
+    hits = sb.table("fl_parcels").select(cols).eq("address_key", key).execute().data if key else []
+    if not hits and key:
         # Same house number and ZIP, street spelled differently: accept only if every candidate has one owner.
         number, zip5 = key.split(" ")[0], key.split(" ")[-1]
         near = sb.table("fl_parcels").select(cols).like("address_key", f"{number} % {zip5}").execute().data
         if near and len({p["owner_name"] for p in near}) == 1:
             hits = near
+    if not hits:
+        by_name = find_by_name(sb, cols, lead)
+        if by_name and len({p["owner_name"] for p in by_name}) == 1:
+            hits = by_name
     if not hits:
         return None
     return max(hits, key=lambda p: p.get("units") or 0)  # a complex spread over parcels: take the largest
@@ -220,15 +252,14 @@ def find_parcel(sb: Any, key: str) -> dict[str, Any] | None:
 def attach_owners(sb: Any) -> tuple[int, int]:
     leads, start = [], 0
     while True:
-        page = sb.table("distressed").select("id,address").eq("state", "FL").range(start, start + 999).execute().data
+        page = sb.table("distressed").select("id,address,property_name,units").eq("state", "FL").range(start, start + 999).execute().data
         leads += page
         if len(page) < 1000:
             break
         start += 1000
     matched = 0
     for lead in leads:
-        key = lead_address_key(lead["address"])
-        p = find_parcel(sb, key) if key else None
+        p = find_parcel(sb, lead_address_key(lead["address"]), lead)
         if not p:
             continue
         sb.table("distressed").update(
@@ -240,6 +271,10 @@ def attach_owners(sb: Any) -> tuple[int, int]:
 
 def main() -> int:
     sb = get_supabase()
+    if ATTACH_ONLY:
+        fl_leads, matched = attach_owners(sb)
+        print(f"[fl-owners] attach only: florida_leads={fl_leads} owners_attached={matched}")
+        return 0
     roll = latest_roll_folder()
     files = county_files(roll)
     print(f"[fl-owners] roll={roll} counties={len(files)} min_units={MIN_UNITS}")

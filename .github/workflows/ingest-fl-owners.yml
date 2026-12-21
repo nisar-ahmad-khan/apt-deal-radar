@@ -15,6 +15,10 @@ on:
         description: "Smallest apartment property to keep (units)"
         required: false
         default: "5"
+      attach_only:
+        description: "Skip the download and only re-match owners to Florida leads (true/false)"
+        required: false
+        default: "false"
 
 jobs:
   ingest:
@@ -38,4 +42,5 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           COUNTIES: ${{ github.event.inputs.counties || 'ALL' }}
           MIN_UNITS: ${{ github.event.inputs.min_units || '5' }}
+          ATTACH_ONLY: ${{ github.event.inputs.attach_only || 'false' }}
         run: python bots/owners/ingest_fl_owners.py
