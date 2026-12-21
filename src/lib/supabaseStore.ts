@@ -85,6 +85,8 @@ const toDistressed = (r: Row): DistressedDeal => ({
   origin: r.origin as DistressedDeal["origin"],
   userId: r.user_id ? String(r.user_id) : undefined,
   searchId: r.search_id ? String(r.search_id) : undefined,
+  ownerName: r.owner_name ? String(r.owner_name) : undefined,
+  ownerMailingAddress: r.owner_mailing_address ? String(r.owner_mailing_address) : undefined,
 });
 
 const fromDistressed = (d: DistressedDeal) => ({

@@ -27,6 +27,8 @@ export interface DistressedDeal {
   loanSource?: string; // e.g. "SEC EDGAR ABS-EE", "HUD Active MF"
   userId?: string; // owner; legacy/shared leads have none
   searchId?: string; // saved search that produced it
+  ownerName?: string; // owner of record (Florida property roll), filled by the owners bot
+  ownerMailingAddress?: string;
 }
 
 export function normalizeCaseType(v: string): CaseType | null {

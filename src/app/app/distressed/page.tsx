@@ -64,6 +64,7 @@ function LeadCard({ d, isNew, onRemove }: { d: DistressedDeal; isNew: boolean; o
           {d.maturityDate && <><dt className="text-slate-500">Maturity</dt><dd>{fmtDate(d.maturityDate)}</dd></>}
           <dt className="text-slate-500">{d.caseType === "maturing-loan" ? "Originated" : "Filed"}</dt><dd>{fmtDate(d.filingDate)}</dd>
           {d.auctionDate && <><dt className="text-slate-500">Auction</dt><dd>{fmtDate(d.auctionDate)}</dd></>}
+          {d.ownerName && <><dt className="text-slate-500">Owner</dt><dd>{d.ownerName}{d.ownerMailingAddress ? <span className="block text-slate-500">Mail: {d.ownerMailingAddress}</span> : null}</dd></>}
           <dt className="text-slate-500">Lender</dt><dd>{d.lender || "—"}</dd>
           {d.interestRate && <><dt className="text-slate-500">Rate</dt><dd>{d.interestRate.toFixed(2)}%</dd></>}
           {d.dscr && <><dt className="text-slate-500">DSCR</dt><dd>{d.dscr.toFixed(2)}x</dd></>}
