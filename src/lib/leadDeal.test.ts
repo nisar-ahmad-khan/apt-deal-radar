@@ -59,3 +59,22 @@ describe("lead to deal", () => {
     expect(memo).toMatch(/Florida resets assessed value/);
   });
 });
+
+describe("reported CMBS income", () => {
+  const base = { estValue: 11_400_000, revenue: 891_000, noi: 593_629, operatingExpenses: 297_371, financialsEndDate: "2026-06-30", financialsBasis: "most recent, 6 months annualized", occupancyPct: 96 };
+  it("matches the deal's income and expenses to the servicer's statement", () => {
+    const d = dealFromLead(lead(base));
+    const r = analyze(d);
+    expect(Math.abs(r.egi - 891_000)).toBeLessThan(891_000 * 0.01);
+    expect(Math.abs(r.opex - 297_371)).toBeLessThan(297_371 * 0.02);
+    expect(Math.abs(r.noi - 593_629)).toBeLessThan(593_629 * 0.03);
+    expect(d.purchasePrice).toBe(11_400_000);
+    expect(d.dataNotes!.join(" ")).toMatch(/Income from the servicer's statement \(most recent, 6 months annualized, period ending 2026-06-30\)/);
+    expect(d.dataNotes!.join(" ")).not.toMatch(/placeholders/);
+  });
+  it("does not use negative reported income", () => {
+    const d = dealFromLead(lead({ ...base, noi: -332_563, revenue: 1_000_000 }));
+    expect(d.dataNotes!.join(" ")).toMatch(/negative net operating income/);
+    expect(analyze(d).noi).toBeGreaterThan(0);
+  });
+});

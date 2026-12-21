@@ -103,7 +103,7 @@ export function templateMemo(c: MemoContext): string {
     ``,
     `## Risks`,
     !fl
-      ? `- **Property taxes:** estimated at ${d.tax.millage / 10}% of price (${usd(d.expenses.taxes)}/yr), a placeholder. Get the actual bill and check whether ${d.state} reassesses on sale.`
+      ? `- **Property taxes:** ${usd(d.expenses.taxes)}/yr in this model is an estimate. Get the actual bill and check whether ${d.state} reassesses on sale.`
       : Math.abs(taxJump) < 1
         ? `- **Property taxes:** modelled at the post-sale level (~${usd(r.reassessedTaxes)}/yr at ${d.tax.millage} mills, Florida resets assessed value on sale). Get the seller's current bill.`
         : `- **Property-tax reassessment:** Florida resets assessed value after a sale. At ${d.tax.millage} mills taxes move from ${usd(d.expenses.taxes)} to ~${usd(r.reassessedTaxes)} (${taxJump >= 0 ? "+" : ""}${usd(taxJump)}/yr).`,

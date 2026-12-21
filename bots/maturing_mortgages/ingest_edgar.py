@@ -46,11 +46,13 @@ def local_tag(elem: ET.Element) -> str:
 
 
 def first_child_text(parent: ET.Element, *names: str) -> str:
-    wanted = set(names)
+    """Text of the first of `names` (in the order given, so the preferred field wins) that is present and non-empty."""
+    found: dict[str, str] = {}
     for child in parent:
-        if local_tag(child) in wanted and child.text:
-            return child.text.strip()
-    return ""
+        tag = local_tag(child)
+        if tag in names and tag not in found and child.text and child.text.strip():
+            found[tag] = child.text.strip()
+    return next((found[n] for n in names if n in found), "")
 
 
 def find_cmbs_xml_urls(max_filings: int = 100, lookback_days: int = 45) -> list[tuple[str, str, str]]:
@@ -122,6 +124,33 @@ def find_cmbs_xml_urls(max_filings: int = 100, lookback_days: int = 45) -> list[
     return out
 
 
+def property_income(p: Any) -> dict[str, Any] | None:
+    """The servicer's most recent operating statement for one property; the underwritten figures from
+    securitization when no statement has been reported yet. None when the file has neither."""
+    noi = parse_float(first_child_text(p, "mostRecentNetOperatingIncomeAmount"))
+    rev = parse_float(first_child_text(p, "mostRecentRevenueAmount"))
+    opex = parse_float(first_child_text(p, "operatingExpensesAmount"))
+    if noi and rev:
+        start = parse_iso_date(first_child_text(p, "mostRecentFinancialsStartDate"))
+        end = parse_iso_date(first_child_text(p, "mostRecentFinancialsEndDate"))
+        opex = opex or rev - noi
+        basis = "most recent"
+        months = 12.0
+        if start and end:
+            # Statements run from the end of the prior period ("12-31-2024" to "12-31-2025" is a full year).
+            days = (date.fromisoformat(end) - date.fromisoformat(start)).days
+            if 20 <= days < 350:
+                months = days / 30.44
+                basis = f"most recent, {round(months)} months annualized"
+        k = 12.0 / months
+        return {"revenue": round(rev * k, 2), "noi": round(noi * k, 2), "operating_expenses": round(opex * k, 2), "financials_end_date": end, "financials_basis": basis}
+    noi = parse_float(first_child_text(p, "netOperatingIncomeSecuritizationAmount"))
+    opex = parse_float(first_child_text(p, "operatingExpensesSecuritizationAmount"))
+    if noi and opex:
+        return {"revenue": round(noi + opex, 2), "noi": noi, "operating_expenses": opex, "financials_end_date": "", "financials_basis": "underwritten at securitization"}
+    return None
+
+
 def parse_cmbs_xml(
     xml_bytes: bytes,
     source_url: str,
@@ -150,15 +179,15 @@ def parse_cmbs_xml(
             balance = parse_float(
                 first_child_text(
                     elem,
-                    "actualBalanceAmount",
-                    "scheduledPrincipalBalanceAmount",
+                    "reportPeriodEndActualBalanceAmount",
+                    "reportPeriodEndScheduledLoanBalanceAmount",
                     "originalLoanAmount",
                 )
             )
             rate = parse_float(
                 first_child_text(
                     elem,
-                    "currentInterestRatePercentage",
+                    "reportPeriodInterestRatePercentage",
                     "originalInterestRatePercentage",
                 )
             )
@@ -198,26 +227,28 @@ def parse_cmbs_xml(
                     first_child_text(
                         p,
                         "mostRecentValuationAmount",
-                        "valuationAtSecuritizationAmount",
+                        "valuationSecuritizationAmount",
                     )
                 )
                 dscr = parse_float(
                     first_child_text(
                         p,
-                        "mostRecentDebtServiceCoverageNOIPercentage",
-                        "mostRecentDebtServiceCoverageNCFPercentage",
-                        "debtServiceCoverageNOIPercentageAtSecuritization",
+                        # Tag names as filed in Schedule AL (note the lower-case "percentage" on the NCF tag).
+                        "mostRecentDebtServiceCoverageNetOperatingIncomePercentage",
+                        "mostRecentDebtServiceCoverageNetCashFlowpercentage",
+                        "debtServiceCoverageNetOperatingIncomeSecuritizationPercentage",
                     )
                 )
                 occ = parse_float(
                     first_child_text(
                         p,
                         "mostRecentPhysicalOccupancyPercentage",
-                        "physicalOccupancyAtSecuritizationPercentage",
+                        "physicalOccupancySecuritizationPercentage",
                     )
                 )
                 if 0 < occ <= 1.0:
                     occ *= 100.0
+                income = property_income(p)
                 if 0 < rate <= 1.0:
                     rate *= 100.0
 
@@ -240,6 +271,7 @@ def parse_cmbs_xml(
                         interest_rate=rate or None,
                         dscr=dscr or None,
                         occupancy_pct=occ or None,
+                        income=income,
                         loan_source="SEC EDGAR ABS-EE",
                         origin="edgar",
                         source_url=source_url,

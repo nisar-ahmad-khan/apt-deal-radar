@@ -123,6 +123,7 @@ def make_lead_row(
     interest_rate: float | None = None,
     dscr: float | None = None,
     occupancy_pct: float | None = None,
+    income: dict[str, Any] | None = None,
     loan_source: str,
     origin: str,
     source_url: str,
@@ -155,7 +156,13 @@ def make_lead_row(
         "origin": origin,
         "user_id": "",
         "search_id": None,
+        **({k: income.get(k) for k in INCOME_COLUMNS} if income else {}),
     }
+
+
+# Property income reported by the loan servicer (CMBS loan tapes). Run supabase/add_cmbs_income.sql first;
+# until then upserts drop these columns and save the rest.
+INCOME_COLUMNS = ("revenue", "noi", "operating_expenses", "financials_end_date", "financials_basis")
 
 
 def upsert_leads_supabase(
@@ -176,9 +183,16 @@ def upsert_leads_supabase(
     chunk_size = 200
     for i in range(0, len(rows), chunk_size):
         chunk = rows[i : i + chunk_size]
-        sb.table("distressed").upsert(
-            chunk, on_conflict="case_number,county_key,user_id"
-        ).execute()
+        if any(k in r for r in chunk for k in INCOME_COLUMNS):
+            chunk = [{**{k: None for k in INCOME_COLUMNS}, **r} for r in chunk]  # same keys in every row
+        try:
+            sb.table("distressed").upsert(chunk, on_conflict="case_number,county_key,user_id").execute()
+        except Exception as exc:
+            if not any(k in str(exc) for k in INCOME_COLUMNS):
+                raise
+            print("[upsert] income columns missing in Supabase (run supabase/add_cmbs_income.sql); saving without them")
+            chunk = [{k: v for k, v in r.items() if k not in INCOME_COLUMNS} for r in chunk]
+            sb.table("distressed").upsert(chunk, on_conflict="case_number,county_key,user_id").execute()
         upserted += len(chunk)
 
     sb.table("ingestion_runs").insert(

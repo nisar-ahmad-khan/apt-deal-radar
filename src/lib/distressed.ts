@@ -30,6 +30,12 @@ export interface DistressedDeal {
   ownerName?: string; // owner of record (Florida property roll), filled by the owners bot
   ownerMailingAddress?: string;
   ownerParcelId?: string; // fl_parcels id the owners bot matched (address or same-complex rule)
+  // Property income reported by the loan servicer (CMBS loan files), annual USD.
+  revenue?: number;
+  noi?: number;
+  operatingExpenses?: number;
+  financialsEndDate?: string;
+  financialsBasis?: string; // "most recent", "most recent, 6 months annualized", "underwritten at securitization"
 }
 
 export function normalizeCaseType(v: string): CaseType | null {

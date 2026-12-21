@@ -21,6 +21,7 @@ export interface LeadContext {
   loanSource?: string;
   existingRatePct?: number;
   state?: string;
+  reportedIncome?: { revenue: number; noi: number; operatingExpenses?: number; periodEnd?: string; basis?: string };
 }
 
 export function leadContext(d: DistressedDeal): LeadContext {
@@ -34,6 +35,7 @@ export function leadContext(d: DistressedDeal): LeadContext {
     loanSource: d.loanSource,
     existingRatePct: d.interestRate,
     state: d.state || stateFromAddress(d.address) || undefined,
+    reportedIncome: d.noi !== undefined && d.revenue ? { revenue: d.revenue, noi: d.noi, operatingExpenses: d.operatingExpenses, periodEnd: d.financialsEndDate, basis: d.financialsBasis } : undefined,
   };
 }
 
@@ -63,11 +65,14 @@ export function dealFromLead(lead: DistressedDeal, parcel?: FlParcel | null): De
   const county = fl ? findCounty(lead.county) ?? (parcel ? findCounty(parcel.county) : undefined) : undefined;
   const tax = fl ? { ...base.tax, millage: county?.millage ?? base.tax.millage } : otherStateTax();
 
-  const build = (price: number, rentScale = 1): DealInput => {
+  const build = (price: number, rentScale = 1, opexScale = 1): DealInput => {
     const expenses = defaultExpenses(units, price, tax.millage);
     if (!fl) {
       expenses.taxes = Math.round((price * OTHER_STATE_DEFAULTS.taxRatePct) / 100);
       expenses.insurance = OTHER_STATE_DEFAULTS.insurancePerUnit * units;
+    }
+    if (opexScale !== 1) {
+      for (const k of ["insurance", "utilities", "repairsMaintenance", "payroll", "otherExpenses", "reservesPerUnit", "mgmtPct"] as const) expenses[k] = +(expenses[k] * opexScale).toFixed(2);
     }
     return {
       ...base,
@@ -96,7 +101,27 @@ export function dealFromLead(lead: DistressedDeal, parcel?: FlParcel | null): De
   const cap = base.assumptions.exitCapRatePct / 100;
   let price: number;
   let rentScale = 1;
-  if (lead.estValue && lead.estValue > 0) {
+  let opexScale = 1;
+  const reported = lead.noi && lead.noi > 0 && lead.revenue && lead.revenue > lead.noi;
+  if (lead.noi !== undefined && lead.noi <= 0) {
+    notes.push(`The servicer reports negative net operating income (${usd(lead.noi)}/yr${lead.financialsEndDate ? `, period ending ${lead.financialsEndDate}` : ""}): lease-up or distress. Income below is estimated instead.`);
+  }
+  if (reported) {
+    // Real income from the loan file: rents set so income matches reported revenue, expenses scaled to the
+    // reported operating expenses (both linear, solved from two points), priced at the valuation if known.
+    const targetOpex = lead.operatingExpenses && lead.operatingExpenses > 0 ? lead.operatingExpenses : lead.revenue! - lead.noi!;
+    price = lead.estValue && lead.estValue > 0 ? Math.round(lead.estValue / 1000) * 1000 : Math.round(lead.noi! / cap / 1000) * 1000;
+    for (let i = 0; i < 3; i++) {
+      const e1 = analyze(build(price, 1, opexScale)).egi, e2 = analyze(build(price, 2, opexScale)).egi;
+      rentScale = Math.min(20, Math.max(0.1, 1 + (lead.revenue! - e1) / (e2 - e1)));
+      const o1 = analyze(build(price, rentScale, 1)).opex, o2 = analyze(build(price, rentScale, 2)).opex;
+      opexScale = Math.min(10, Math.max(0.1, 1 + (targetOpex - o1) / (o2 - o1)));
+    }
+    notes.push(`Income from the servicer's statement (${lead.financialsBasis || "loan file"}${lead.financialsEndDate ? `, period ending ${lead.financialsEndDate}` : ""}): revenue ${usd(lead.revenue!)}, expenses ${usd(targetOpex)}, NOI ${usd(lead.noi!)} per year. Rents and expense lines are scaled to match; the split by unit type is assumed.`);
+    notes.push(lead.estValue && lead.estValue > 0
+      ? `Price set to the lender's most recent valuation (${usd(price)}, ${lead.loanSource || "loan file"}), not an asking price.`
+      : `No price in the source: reported NOI at a ${base.assumptions.exitCapRatePct}% cap (${usd(price)}). Enter the asking price.`);
+  } else if (lead.estValue && lead.estValue > 0) {
     price = Math.round(lead.estValue / 1000) * 1000;
     notes.push(`Price set to the lender's most recent valuation (${usd(price)}, ${lead.loanSource || "loan file"}), not an asking price.`);
     // NOI is linear in the rent scale: solve NOI(scale) = price x cap from two points.
@@ -110,9 +135,13 @@ export function dealFromLead(lead: DistressedDeal, parcel?: FlParcel | null): De
     for (let i = 0; i < 4; i++) price = Math.max(100_000, Math.round(analyze(build(price)).noi / cap / 1000) * 1000);
     notes.push(`No price in the source: estimated at a ${base.assumptions.exitCapRatePct}% cap on placeholder rents (${usd(price)}). Enter the asking price.`);
   }
-  let deal = build(price, rentScale);
+  let deal = build(price, rentScale, opexScale);
 
-  if (fl && parcel) {
+  if (reported) {
+    // Keep the reported expense total; only its split across lines is ours.
+    notes.push("The split of expenses into taxes, insurance and other lines is estimated; the total is reported." + (parcel?.yearBuilt ? ` Year built ${parcel.yearBuilt} (Florida property roll).` : ""));
+    if (parcel?.yearBuilt) deal = { ...deal, yearBuilt: parcel.yearBuilt };
+  } else if (fl && parcel) {
     const t = estimatedCurrentTaxes(parcel, deal.tax.millage);
     if (t) {
       deal = { ...deal, expenses: { ...deal.expenses, taxes: t } };

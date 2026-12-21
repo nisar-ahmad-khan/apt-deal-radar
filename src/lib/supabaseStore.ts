@@ -88,6 +88,11 @@ const toDistressed = (r: Row): DistressedDeal => ({
   ownerName: r.owner_name ? String(r.owner_name) : undefined,
   ownerMailingAddress: r.owner_mailing_address ? String(r.owner_mailing_address) : undefined,
   ownerParcelId: r.owner_parcel_id ? String(r.owner_parcel_id) : undefined,
+  revenue: r.revenue === null || r.revenue === undefined ? undefined : Number(r.revenue),
+  noi: r.noi === null || r.noi === undefined ? undefined : Number(r.noi),
+  operatingExpenses: r.operating_expenses === null || r.operating_expenses === undefined ? undefined : Number(r.operating_expenses),
+  financialsEndDate: r.financials_end_date ? String(r.financials_end_date) : undefined,
+  financialsBasis: r.financials_basis ? String(r.financials_basis) : undefined,
 });
 
 const fromDistressed = (d: DistressedDeal) => ({
