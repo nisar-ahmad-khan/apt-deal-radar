@@ -3,8 +3,9 @@ import type { DealInput, UnitType } from "@/lib/underwriting";
 import { defaultExpenses, floridaReassessedTaxes } from "@/lib/underwriting";
 import { FL_COUNTIES, MILLAGE_SOURCE } from "@/data/florida";
 import { NumField, TextField, Assumption, Section } from "./ui";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { avgRent, totalUnits, withAvgRent, withUnits, withAskingPrice } from "@/lib/dealEdit";
+import { applyParcel, estimatedCurrentTaxes, fullAddressKey, type FlParcel } from "@/lib/parcels";
 
 function Sub({ title, right, children }: { title: ReactNode; right?: ReactNode; children: ReactNode }) {
   return (
@@ -115,11 +116,50 @@ export function AdvancedFields({ deal, onChange }: { deal: DealInput; onChange: 
   );
 }
 
+/**
+ * When the address matches an apartment property in the Florida property roll, fill in its name, year built,
+ * county, units and current tax bill (once per address, so the user can still overwrite them afterwards).
+ */
+function useParcelAutofill(deal: DealInput, onChange: (d: DealInput) => void) {
+  const [parcel, setParcel] = useState<FlParcel | null>(null);
+  const latest = useRef({ deal, onChange });
+  latest.current = { deal, onChange };
+  const applied = useRef(fullAddressKey(deal.address)); // don't overwrite a deal that was opened with its address
+  const key = fullAddressKey(deal.address);
+  useEffect(() => {
+    if (!key) { setParcel(null); return; }
+    if (key === applied.current) return;
+    const ctl = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/parcels/lookup?address=${encodeURIComponent(latest.current.deal.address)}`, { signal: ctl.signal });
+        const p: FlParcel | null = res.ok ? (await res.json()).parcel : null;
+        applied.current = key;
+        setParcel(p);
+        if (p) latest.current.onChange(applyParcel(latest.current.deal, p));
+      } catch { /* offline or aborted: leave the form as typed */ }
+    }, 600);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [key]);
+  return parcel;
+}
+
 export function EssentialsForm({ deal, onChange }: { deal: DealInput; onChange: (d: DealInput) => void }) {
+  const parcel = useParcelAutofill(deal, onChange);
+  const tax = parcel ? estimatedCurrentTaxes(parcel, deal.tax.millage) : null;
   return (
     <div className="card p-4">
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2"><TextField label="Address (with ZIP)" value={deal.address} onChange={(v) => onChange({ ...deal, address: v })} /></div>
+        <div className="col-span-2">
+          <TextField label="Address (with ZIP)" value={deal.address} onChange={(v) => onChange({ ...deal, address: v })} />
+          {parcel && (
+            <p className="mt-1 text-xs text-slate-500">
+              Filled from the Florida {parcel.rollYear.slice(0, 4)} property roll: {parcel.units} units, built {parcel.yearBuilt ?? "n/a"}
+              {tax ? `, est. current taxes ${usd(tax)}/yr` : ""}. Owner: {parcel.ownerName}
+              {parcel.lastSalePrice && parcel.lastSaleYear ? ` (last sale ${usd(parcel.lastSalePrice)} in ${parcel.lastSaleYear})` : ""}.
+            </p>
+          )}
+        </div>
         <label className="block">
           <span className="label">County</span>
           <select className="input" value={deal.county} onChange={(e) => {

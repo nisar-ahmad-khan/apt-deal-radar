@@ -1,4 +1,5 @@
 import type { DealInput, Results, MaxOffer, StressResult } from "./underwriting";
+import { floridaReassessedTaxes, sizeLoan } from "./underwriting";
 import { usd, pct, x } from "./format";
 
 export interface MemoContext {
@@ -56,6 +57,8 @@ export function templateMemo(c: MemoContext): string {
   const taxJump = r.reassessedTaxes - d.expenses.taxes;
   const offer = m.price > 0 ? m.price : d.purchasePrice * 0.85;
   const em = Math.round((offer * 0.01) / 5000) * 5000 || 25000;
+  // Loan at the offer price (not the asking price), with taxes reset to that price as Florida does after a sale.
+  const offerLoan = sizeLoan(offer, r.noi - (floridaReassessedTaxes(offer, d.tax) - d.expenses.taxes), d.financing);
   const lines = [
     `## Summary`,
     `${d.name || "Subject property"} — ${units} units${d.yearBuilt ? `, built ${d.yearBuilt}` : ""}, ${d.address || "address TBD"}. Asking ${usd(d.askingPrice)} (${usd(d.askingPrice / units)}/unit). In-place NOI of ${usd(r.noi)} gives a **${pct(r.goingInCapPct)} going-in cap**; after a ${usd(d.valueAdd.renoPerUnit)}/unit renovation adding ${usd(d.valueAdd.rentLiftPerUnit)}/mo per unit, stabilized NOI is ${usd(r.stabilizedNoi)} (${pct(r.stabilizedCapPct)} on price, ${pct(r.yieldOnCostPct)} yield on cost). At the purchase price the ${d.assumptions.holdYears}-year levered IRR is **${pct(r.irrPct)}** with a ${x(r.equityMultiple)} equity multiple — ${meetsTarget ? "meets" : "below"} the ${d.targets.targetIrrPct}% target.`,
@@ -88,7 +91,7 @@ export function templateMemo(c: MemoContext): string {
     `- Purchase price: ${usd(offer)} (${usd(offer / units)}/unit)`,
     `- Earnest money: ${usd(em)} deposited within 3 business days of PSA execution, refundable through due diligence`,
     `- Due diligence: 30 days from receipt of T-12, rent roll, leases, service contracts, 3 years of tax and insurance bills`,
-    `- Financing contingency: 45 days; agency/bank loan ~${pct((r.loan.loanAmount / d.purchasePrice) * 100, 0)} LTV`,
+    `- Financing contingency: 45 days; agency/bank loan ~${usd(offerLoan.loanAmount)} (~${pct((offerLoan.loanAmount / offer) * 100, 0)} LTV at this price)`,
     `- Closing: 60 days after PSA execution (or 15 days after loan approval)`,
     `- Seller to deliver: estoppels, property condition disclosures, roof/wind-mitigation reports, flood elevation certificate`,
     ``,
