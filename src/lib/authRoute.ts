@@ -22,6 +22,23 @@ export function clearAttempts(key: string): void {
 
 export const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
+/** Thrown when the database has no users.password_hash column yet (migration not run). */
+export class AccountsNotReadyError extends Error {
+  constructor() { super("users.password_hash is missing: run supabase/add_user_passwords.sql"); }
+}
+/** Runs an auth handler, turning a missing migration into a clear message instead of a 500. */
+export async function guarded(fn: () => Promise<Response>): Promise<Response> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof AccountsNotReadyError) {
+      console.error(e.message);
+      return fail("Accounts aren't switched on yet on this server. Please try again later.", 503);
+    }
+    throw e;
+  }
+}
+
 /** JSON response that also signs the user in. */
 export async function signedIn(user: { email: string; name: string }, secret: string, body: Record<string, unknown> = { ok: true }) {
   const res = NextResponse.json(body);

@@ -1,7 +1,7 @@
 import { getStore } from "@/lib/db";
 import { normalizeEmail, sessionSecret } from "@/lib/session";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { clientIp, tooManyAttempts, recordAttempt, clearAttempts, fail, signedIn } from "@/lib/authRoute";
+import { clientIp, tooManyAttempts, recordAttempt, clearAttempts, fail, signedIn, guarded } from "@/lib/authRoute";
 export const dynamic = "force-dynamic";
 
 const WRONG = "Email or password is incorrect.";
@@ -10,6 +10,10 @@ let dummy: Promise<string> | null = null;
 
 /** Sign in with email and password. */
 export async function POST(req: Request) {
+  return guarded(() => login(req));
+}
+
+async function login(req: Request): Promise<Response> {
   const key = `login:${clientIp(req)}`;
   if (tooManyAttempts(key, 10)) return fail("Too many attempts. Try again in a few minutes.", 429);
   const secret = sessionSecret();

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { AccountsNotReadyError } from "./authRoute";
 import type { Comp } from "./comps";
 import type { DistressedDeal, DistressedFilter } from "./distressed";
 import { filterDistressed, stateFromAddress } from "./distressed";
@@ -212,7 +213,9 @@ export class SupabaseStore implements Store {
   }
 
   async getPasswordHash(email: string) {
-    const r = checkMaybe(await this.sb.from("users").select("id, password_hash").eq("id", email).maybeSingle());
+    const res = await this.sb.from("users").select("id, password_hash").eq("id", email).maybeSingle();
+    if (res.error?.message.includes("password_hash")) throw new AccountsNotReadyError();
+    const r = checkMaybe(res);
     return { exists: !!r, hash: r?.password_hash ? String(r.password_hash) : undefined };
   }
 

@@ -1,11 +1,15 @@
 import { getStore } from "@/lib/db";
 import { normalizeEmail, sessionSecret } from "@/lib/session";
 import { hashPassword, passwordProblem } from "@/lib/password";
-import { clientIp, tooManyAttempts, recordAttempt, fail, signedIn } from "@/lib/authRoute";
+import { clientIp, tooManyAttempts, recordAttempt, fail, signedIn, guarded } from "@/lib/authRoute";
 export const dynamic = "force-dynamic";
 
 /** Create an account with name, email and password, and sign in. */
 export async function POST(req: Request) {
+  return guarded(() => register(req));
+}
+
+async function register(req: Request): Promise<Response> {
   const key = `register:${clientIp(req)}`;
   if (tooManyAttempts(key, 10)) return fail("Too many sign-ups from this network. Try again in a few minutes.", 429);
   const secret = sessionSecret();
