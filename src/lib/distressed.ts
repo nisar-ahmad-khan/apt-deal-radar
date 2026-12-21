@@ -29,6 +29,7 @@ export interface DistressedDeal {
   searchId?: string; // saved search that produced it
   ownerName?: string; // owner of record (Florida property roll), filled by the owners bot
   ownerMailingAddress?: string;
+  ownerParcelId?: string; // fl_parcels id the owners bot matched (address or same-complex rule)
 }
 
 export function normalizeCaseType(v: string): CaseType | null {

@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { analyze, maxOffer, stressTests, DealInput, defaultExpenses } from "@/lib/underwriting";
+import { analyze, maxOffer, stressTests, DealInput, isFlorida } from "@/lib/underwriting";
+import { dealFromLead, isOriginalLoanAmount } from "@/lib/leadDeal";
+import { fullAddressKey, type FlParcel } from "@/lib/parcels";
+import { stateFromAddress } from "@/lib/distressed";
 import { useCurrentDeal, zipFromAddress } from "@/lib/useDeal";
 import { exampleDeal } from "@/data/exampleDeal";
-import { findCounty } from "@/data/florida";
 import type { DistressedDeal } from "@/lib/distressed";
 import { DealForm } from "@/components/DealForm";
 import { ResultsPanel, KeyNumbers } from "@/components/Results";
@@ -12,31 +14,16 @@ import { MemoPanel } from "@/components/MemoPanel";
 import { Badge } from "@/components/ui";
 import { usd } from "@/lib/format";
 
-function fromDistressed(d: DistressedDeal): DealInput {
-  const base = exampleDeal();
-  const c = findCounty(d.county);
-  const units = d.units > 0 ? d.units : 24;
-  const one = Math.ceil(units / 2);
-  // Starting point: underwrite at the amount owed (typical distressed basis); user edits rents/price.
-  const price = d.amountOwed > 0 ? Math.round(d.amountOwed / 1000) * 1000 : base.askingPrice;
-  const millage = c?.millage ?? base.tax.millage;
-  return {
-    ...base,
-    name: d.propertyName,
-    address: d.address,
-    county: c?.key ?? base.county,
-    yearBuilt: undefined,
-    units,
-    unitMix: [
-      { type: "1BR/1BA", count: one, rent: 1300, sf: 700 },
-      { type: "2BR/1BA", count: units - one, rent: 1550, sf: 925 },
-    ],
-    askingPrice: price,
-    purchasePrice: price,
-    ...(d.interestRate && d.interestRate > 0 ? { financing: { ...base.financing, ratePct: d.interestRate } } : {}),
-    expenses: defaultExpenses(units, price, millage),
-    tax: { ...base.tax, millage },
-  };
+/** Open a lead: build the deal from its real facts, adding the Florida property record when there is one. */
+async function openLead(lead: DistressedDeal): Promise<DealInput> {
+  let parcel: FlParcel | null = null;
+  if (isFlorida({ state: lead.state || stateFromAddress(lead.address) }) && (lead.ownerParcelId || fullAddressKey(lead.address))) {
+    try {
+      const r = await fetch(`/api/parcels/lookup?address=${encodeURIComponent(lead.address)}&id=${encodeURIComponent(lead.ownerParcelId ?? "")}`);
+      if (r.ok) parcel = (await r.json()).parcel;
+    } catch { /* no record: build from the lead alone */ }
+  }
+  return dealFromLead(lead, parcel);
 }
 
 export function Underwrite() {
@@ -52,7 +39,7 @@ export function Underwrite() {
     const did = sp.get("distressed");
     const dealId = sp.get("deal");
     if (sp.get("example")) { setDeal(exampleDeal()); setSavedId(undefined); router.replace("/app"); }
-    else if (did) fetch(`/api/distressed/${did}`).then((r) => r.json()).then((j) => { if (j.deal) { setDistressed(j.deal); setDeal(fromDistressed(j.deal)); setSavedId(undefined); } });
+    else if (did) fetch(`/api/distressed/${did}`).then((r) => r.json()).then(async (j) => { if (j.deal) { const d = await openLead(j.deal); setDistressed(j.deal); setDeal(d); setSavedId(undefined); } });
     else if (dealId) fetch(`/api/deals/${dealId}`).then((r) => r.json()).then((j) => { if (j.deal) { setDeal(j.deal.input); setSavedId(j.deal.id); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, sp]);
@@ -79,7 +66,13 @@ export function Underwrite() {
           <h1 className="text-xl font-bold" style={{ color: "var(--brand)" }}>{deal.name || "New deal"}</h1>
           <p className="truncate text-sm text-slate-500">{deal.address}{deal.yearBuilt ? ` · built ${deal.yearBuilt}` : ""}</p>
           {distressed && (
-            <p className="mt-1 text-xs"><Badge tone="rose">{distressed.caseType}</Badge> Case {distressed.caseNumber} · owed {usd(distressed.amountOwed)} · price set to amount owed; rents are placeholders</p>
+            <p className="mt-1 text-xs">
+              {distressed.caseType === "maturing-loan" ? (
+                <><Badge tone="amber">maturing loan</Badge> {distressed.lender || "Lender n/a"} · {isOriginalLoanAmount(distressed.loanSource) ? "original loan" : "balance"} {usd(distressed.amountOwed)}{distressed.maturityDate ? ` · matures ${distressed.maturityDate}` : ""}</>
+              ) : (
+                <><Badge tone="rose">{distressed.caseType}</Badge> Case {distressed.caseNumber} · owed {usd(distressed.amountOwed)}</>
+              )}
+            </p>
           )}
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
@@ -95,6 +88,9 @@ export function Underwrite() {
         </div>
         <div className="space-y-3 lg:order-2">
           {calc.r && calc.m && calc.s ? <><h2 className="px-1 pt-1 text-xs font-bold uppercase tracking-wide text-slate-500 lg:hidden">Details</h2><ResultsPanel deal={deal} r={calc.r} m={calc.m} stress={calc.s} zip={zip} /></> : <p className="text-rose-700">{calc.err}</p>}
+          {deal.dataNotes?.length ? (
+            <div className="card p-3 text-xs text-slate-600"><p className="mb-1 font-semibold text-slate-700">Estimates in this deal</p><ul className="list-disc space-y-0.5 pl-4">{deal.dataNotes.map((n) => <li key={n}>{n}</li>)}</ul></div>
+          ) : null}
           <MemoPanel deal={deal} distressed={distressed} dealId={savedId} />
         </div>
       </div>

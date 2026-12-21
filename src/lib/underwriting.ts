@@ -65,6 +65,8 @@ export interface DealInput {
   name: string;
   address: string;
   county: string;
+  state?: string; // 2-letter state; missing = Florida (the app's home market)
+  dataNotes?: string[]; // which inputs are estimates or placeholders (shown in the memo)
   yearBuilt?: number;
   units: number;
   unitMix: UnitType[];
@@ -210,6 +212,18 @@ export function irr(cashFlows: number[]): number {
   }
   return (lo + hi) / 2;
 }
+
+/** Florida rules (tax reset on sale, wind/flood insurance) apply unless the deal says it is in another state. */
+export function isFlorida(d: Pick<DealInput, "state">): boolean {
+  return !d.state || d.state.toUpperCase() === "FL";
+}
+
+/**
+ * Outside Florida the app has no county millage: taxes are a flat placeholder share of price and insurance a
+ * placeholder per unit, both shown as estimates for the user to replace.
+ */
+export const OTHER_STATE_DEFAULTS = { taxRatePct: 1.2, insurancePerUnit: 1000 };
+export const otherStateTax = (): TaxInfo => ({ millage: OTHER_STATE_DEFAULTS.taxRatePct * 10, assessmentRatioPct: 100 });
 
 export function floridaReassessedTaxes(price: number, tax: TaxInfo): number {
   return (price * (tax.assessmentRatioPct / 100) * tax.millage) / 1000;
@@ -503,14 +517,14 @@ export function stressTests(input: DealInput): StressResult[] {
     },
     {
       name: "Insurance +30%",
-      description: "Florida wind/flood premium shock",
+      description: isFlorida(input) ? "Florida wind/flood premium shock" : "Insurance premium shock",
       mutate: (d) => ({ ...d, expenses: { ...d.expenses, insurance: d.expenses.insurance * 1.3 } }),
     },
-    {
+    ...(!isFlorida(input) ? [] : [{
       name: "FL tax reassessment",
       description: `Taxes reset to ${input.tax.assessmentRatioPct}% of price × ${input.tax.millage} mills = $${Math.round(reassessed).toLocaleString("en-US")}`,
-      mutate: (d) => ({ ...d, expenses: { ...d.expenses, taxes: reassessed } }),
-    },
+      mutate: (d: DealInput) => ({ ...d, expenses: { ...d.expenses, taxes: reassessed } }),
+    }]),
     {
       name: "All combined",
       description: "Every shock above at once",
@@ -519,7 +533,7 @@ export function stressTests(input: DealInput): StressResult[] {
         unitMix: d.unitMix.map((u) => ({ ...u, rent: u.rent * 0.9 })),
         financing: { ...d.financing, ratePct: d.financing.ratePct + 1 },
         valueAdd: { ...d.valueAdd, refiRatePct: d.valueAdd.refiRatePct + 1 },
-        expenses: { ...d.expenses, insurance: d.expenses.insurance * 1.3, taxes: reassessed },
+        expenses: { ...d.expenses, insurance: d.expenses.insurance * 1.3, taxes: isFlorida(input) ? reassessed : d.expenses.taxes },
       }),
     },
   ];

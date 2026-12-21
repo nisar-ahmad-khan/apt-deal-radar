@@ -23,15 +23,22 @@ const toParcel = (r: Row): FlParcel => ({
   rollYear: String(r.roll_year ?? ""),
 });
 
-/** GET ?address=1860 Phillippi Shores Dr, Sarasota, FL 34231 -> { parcel } from the Florida property roll, or null. */
+/** GET ?address=1860 Phillippi Shores Dr, Sarasota, FL 34231 (or ?id=<fl_parcels id>) -> { parcel } from the Florida property roll, or null. */
 export async function GET(req: Request) {
-  const address = new URL(req.url).searchParams.get("address") ?? "";
+  const params = new URL(req.url).searchParams;
+  const address = params.get("address") ?? "";
+  const id = params.get("id") ?? ""; // a parcel the owners bot already linked to a lead
   const key = fullAddressKey(address);
-  if (!key) return bad("address with a house number and ZIP required");
+  if (!key && !id) return bad("address with a house number and ZIP, or a parcel id, required");
   const url = process.env.SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !secret) return json({ parcel: null });
   const sb = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (id) {
+    const { data } = await sb.from("fl_parcels").select(COLS).eq("id", id).limit(1);
+    if (data?.length) return json({ parcel: toParcel(data[0] as Row) });
+    if (!key) return json({ parcel: null });
+  }
   let { data, error } = await sb.from("fl_parcels").select(COLS).eq("address_key", key).limit(20);
   if (error) return json({ parcel: null });
   if (!data?.length) {

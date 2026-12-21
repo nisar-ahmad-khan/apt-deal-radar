@@ -4,6 +4,7 @@ import type { DealInput } from "@/lib/underwriting";
 import type { DistressedDeal } from "@/lib/distressed";
 import { Card, Badge } from "./ui";
 import { Markdown } from "./Markdown";
+import { leadContext } from "@/lib/leadDeal";
 
 export function MemoPanel({ deal, distressed, dealId }: { deal: DealInput; distressed?: DistressedDeal | null; dealId?: string }) {
   const [memo, setMemo] = useState<string>("");
@@ -15,7 +16,7 @@ export function MemoPanel({ deal, distressed, dealId }: { deal: DealInput; distr
     try {
       const res = await fetch("/api/memo", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ deal, dealId, distressed: distressed ? { caseNumber: distressed.caseNumber, caseType: distressed.caseType, lender: distressed.lender, amountOwed: distressed.amountOwed, filingDate: distressed.filingDate } : null }),
+        body: JSON.stringify({ deal, dealId, distressed: distressed ? leadContext(distressed) : null }),
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || res.statusText);

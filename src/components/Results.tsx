@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { DealInput, Results as R, MaxOffer, StressResult } from "@/lib/underwriting";
+import { isFlorida } from "@/lib/underwriting";
 import { verdict } from "@/lib/dealEdit";
 import { compMetrics, summarizeComps, Comp } from "@/lib/comps";
 import { estimateConstruction, CONSTRUCTION_DEFAULTS, suggestedDepreciationPct } from "@/lib/construction";
@@ -74,7 +75,7 @@ export function ResultsPanel({ deal, r, m, stress, zip }: { deal: DealInput; r: 
       <Section title="Max offer details" preview={usd(m.price)}>
         <p className="text-sm text-slate-700">
           <strong>{usd(m.price)}</strong> ({usd(m.pricePerUnit)}/unit, {pct(m.vsAskingPct, 1)} vs asking) is the highest price that still hits <strong>IRR ≥ {t}%</strong>
-          {deal.targets.targetCocPct > 0 ? <> and <strong>CoC ≥ {deal.targets.targetCocPct}%</strong></> : null} with lender <strong>DSCR ≥ {deal.financing.dscrTarget}x</strong>, after Florida re-assesses taxes at that price.
+          {deal.targets.targetCocPct > 0 ? <> and <strong>CoC ≥ {deal.targets.targetCocPct}%</strong></> : null} with lender <strong>DSCR ≥ {deal.financing.dscrTarget}x</strong>, {isFlorida(deal) ? "after Florida re-assesses taxes at that price" : "with taxes kept at the same share of price"}.
         </p>
         <p className="mt-2 text-xs text-slate-500">Binding: <Badge tone="sky">{m.bindingTarget}</Badge> · at max: IRR {pct(m.irrPct)}, CoC {pct(m.cocPct)}</p>
       </Section>
@@ -145,6 +146,7 @@ export function ResultsPanel({ deal, r, m, stress, zip }: { deal: DealInput; r: 
         <p className="mt-2 text-xs text-slate-500">Loan amount held constant so you see DSCR erosion.</p>
       </Section>
 
+      {isFlorida(deal) ? (
       <Section title="Florida property taxes" preview={`+${usd(r.reassessedTaxes - deal.expenses.taxes)}/yr after sale`}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Stat label="Seller's current taxes" value={usd(deal.expenses.taxes)} />
@@ -153,6 +155,11 @@ export function ResultsPanel({ deal, r, m, stress, zip }: { deal: DealInput; r: 
         </div>
         <p className="mt-2 text-xs text-slate-500">Florida resets assessed value after a sale. Millage is an approximate county figure — check the TRIM notice.</p>
       </Section>
+      ) : (
+      <Section title="Property taxes" preview={`${usd(deal.expenses.taxes)}/yr (estimate)`}>
+        <p className="text-sm text-slate-700">Outside Florida the app has no local tax rates: taxes are estimated at {deal.tax.millage / 10}% of price ({usd(deal.expenses.taxes)}/yr). Replace with the actual bill; many states also reassess on sale.</p>
+      </Section>
+      )}
 
       <Section title="Comps" preview="sales & cap rates"><CompsSummary deal={deal} r={r} /></Section>
       <Section title="Market data" preview="rents & rates with sources"><MarketTable county={deal.county} zip={zip} subjectRents={deal.unitMix} /></Section>
