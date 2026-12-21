@@ -22,5 +22,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // Everything except Next internals and public static files.
-  matcher: ["/((?!_next/static|_next/image|favicon|icon|apple-touch-icon|logo\\.png|manifest\\.webmanifest|sw\\.js|samples/|screenshots/|\\.well-known/|robots\\.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon|icon|apple-touch-icon|logo|manifest\\.webmanifest|sw\\.js|samples/|screenshots/|\\.well-known/|robots\\.txt).*)"],
 };

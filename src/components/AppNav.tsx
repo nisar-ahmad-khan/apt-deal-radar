@@ -23,7 +23,7 @@ function AccountMenu() {
   const signOut = async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/login"; };
   return (
     <div className="relative">
-      <button aria-label="Account" onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-white/10">👤</button>
+      <button aria-label="Account" onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-slate-100">👤</button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
@@ -49,12 +49,12 @@ export function AppNav() {
   const path = usePathname();
   return (
     <>
-      <header className="sticky top-0 z-30 text-white shadow" style={{ background: "var(--brand)" }}>
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2">
-          <Link href="/app/distressed" className="flex min-h-11 items-center"><Logo light size={30} /></Link>
+          <Link href="/" className="flex min-h-11 items-center"><Logo size={34} /></Link>
           <nav className="hidden gap-1 text-sm md:flex">
             {TABS.map(([href, label]) => (
-              <Link key={href} href={href} className={`whitespace-nowrap rounded-lg px-4 py-2 font-semibold ${isActive(path, href) ? "bg-white text-slate-900" : "text-slate-200 hover:bg-white/10"}`}>{label}</Link>
+              <Link key={href} href={href} className={`whitespace-nowrap rounded-lg px-4 py-2 font-semibold ${isActive(path, href) ? "text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`} style={isActive(path, href) ? { background: "var(--brand)" } : undefined}>{label}</Link>
             ))}
           </nav>
           <AccountMenu />
