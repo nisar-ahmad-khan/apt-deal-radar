@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession, sessionSecret } from "@/lib/session";
+import { siteLocked } from "@/lib/siteLock";
 
 const PUBLIC_PAGES = new Set(["/", "/login", "/signup", "/privacy", "/terms"]);
 const AUTH_PAGES = new Set(["/login", "/signup"]);
@@ -7,6 +8,15 @@ const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/register", "/api/auth/
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // Site lock: only the "Building something amazing" page is reachable.
+  if (siteLocked()) {
+    if (pathname === "/") return NextResponse.next();
+    if (pathname.startsWith("/api/")) return NextResponse.json({ error: "This site is not open yet." }, { status: 503 });
+    const home = req.nextUrl.clone();
+    home.pathname = "/";
+    home.search = "";
+    return NextResponse.redirect(home);
+  }
   if (AUTH_PAGES.has(pathname)) {
     // Already signed in: skip the form and go where they were headed.
     if (!(await verifySession(req.cookies.get(SESSION_COOKIE)?.value, sessionSecret()))) return NextResponse.next();

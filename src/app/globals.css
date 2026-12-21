@@ -34,3 +34,22 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 .radar-sweep { animation: radar-spin 6s linear infinite; }
 .radar-blip { animation: radar-blip 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .radar-sweep, .radar-blip { animation: none; } }
+
+/* ---- Site lock page ---- */
+.lock-page { background: radial-gradient(900px 600px at 50% 35%, #0a3a8a 0%, #002161 45%, #00112f 100%); }
+.lock-float { animation: lock-float 4s ease-in-out infinite; filter: drop-shadow(0 20px 40px rgba(5, 157, 231, .35)); }
+.lock-halo { background: radial-gradient(circle, rgba(74, 222, 128, .35) 0%, rgba(5, 157, 231, .15) 45%, transparent 70%); transform: scale(2.2); animation: lock-pulse 2.8s ease-in-out infinite; }
+.lock-shackle { transform-box: view-box; transform-origin: 88px 62px; animation: lock-shackle 5s ease-in-out infinite; }
+.lock-rise { animation: lock-rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+.lock-shimmer { background: linear-gradient(90deg, #4ade80, #059de7, #a7f3d0, #4ade80); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: lock-shimmer 6s linear infinite; }
+.lock-dots { display: inline-flex; gap: 4px; }
+.lock-dots i { width: 6px; height: 6px; border-radius: 9999px; background: #4ade80; animation: lock-dot 1.2s ease-in-out infinite; }
+.lock-dots i:nth-child(2) { animation-delay: .15s; }
+.lock-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes lock-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes lock-pulse { 0%, 100% { opacity: .55; transform: scale(2.1); } 50% { opacity: 1; transform: scale(2.4); } }
+@keyframes lock-shackle { 0%, 60%, 100% { transform: translateY(0) rotate(0); } 70% { transform: translateY(-8px) rotate(-14deg); } 82% { transform: translateY(-8px) rotate(-14deg); } 92% { transform: translateY(0) rotate(0); } }
+@keyframes lock-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes lock-shimmer { to { background-position: 300% 0; } }
+@keyframes lock-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .lock-float, .lock-halo, .lock-shackle, .lock-rise, .lock-shimmer, .lock-dots i { animation: none; } }

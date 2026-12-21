@@ -8,6 +8,8 @@ import { getStore } from "@/lib/db";
 import { SESSION_COOKIE, verifySession, sessionSecret } from "@/lib/session";
 import { compactUsd } from "@/lib/format";
 import type { DistressedDeal } from "@/lib/distressed";
+import { siteLocked } from "@/lib/siteLock";
+import { ComingSoon } from "@/components/ComingSoon";
 import { RadarIcon, CalculatorIcon, ClipboardIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +84,7 @@ function LeadPreview({ d }: { d: DistressedDeal }) {
 }
 
 export default async function Home() {
+  if (siteLocked()) return <ComingSoon />;
   const signedIn = !!(await verifySession((await cookies()).get(SESSION_COOKIE)?.value, sessionSecret()));
   const stats = await leadStats();
 
