@@ -6,6 +6,7 @@ import type { DistressedDeal } from "@/lib/distressed";
 import { leadHeadline, leadStatus, type LeadStatus } from "@/lib/grok";
 import { compactUsd, usd } from "@/lib/format";
 import { isOriginalLoanAmount } from "@/lib/leadDeal";
+import { SearchIcon, UserIcon, ChartIcon, SlidersIcon } from "@/components/Icons";
 
 const STATUS_STYLE: Record<LeadStatus, string> = {
   "Pre-foreclosure": "bg-amber-400 text-slate-900",
@@ -162,7 +163,7 @@ function Leads() {
 
   const extraCount = (["unitsMin", "unitsMax", "loanMin", "loanMax", "source"] as K[]).filter((k) => f[k] !== DEFAULTS[k]).length;
   const anyActive = (Object.keys(DEFAULTS) as K[]).some((k) => k !== "sort" && f[k] !== DEFAULTS[k]);
-  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-semibold transition ${on ? "text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-sky-300"}`;
+  const chip = (on: boolean) => `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${on ? "text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-sky-300"}`;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -180,7 +181,7 @@ function Leads() {
 
       <div className="card space-y-3 p-3 sm:p-4">
         <div className="grid gap-2 sm:grid-cols-[1.5fr_1fr_1fr]">
-          <input className="input-lg !text-base" value={f.q} onChange={set("q")} placeholder="🔎  City, property, owner or lender" aria-label="Search" />
+          <label className="relative block"><SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" /><input className="input-lg !pl-11 !text-base" value={f.q} onChange={set("q")} placeholder="City, property, owner or lender" aria-label="Search" /></label>
           <select className="input-lg !text-base" value={f.state} onChange={set("state")} aria-label="State" data-testid="filter-region">
             <option value="ALL">All states</option>
             {states.map(([s, n]) => <option key={s} value={s}>{s} ({n})</option>)}
@@ -193,10 +194,10 @@ function Leads() {
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => toggle("ownerKnown")} className={chip(!!f.ownerKnown)} style={f.ownerKnown ? { background: "var(--accent)" } : undefined}>👤 Owner known</button>
-          <button onClick={() => toggle("income")} className={chip(!!f.income)} style={f.income ? { background: "var(--accent)" } : undefined}>📊 Reported income</button>
+          <button onClick={() => toggle("ownerKnown")} className={chip(!!f.ownerKnown)} style={f.ownerKnown ? { background: "var(--accent)" } : undefined}><UserIcon size={16} />Owner known</button>
+          <button onClick={() => toggle("income")} className={chip(!!f.income)} style={f.income ? { background: "var(--accent)" } : undefined}><ChartIcon size={16} />Reported income</button>
           <button onClick={() => setMore((m) => !m)} className={chip(more)} style={more ? { background: "var(--brand)" } : undefined} aria-expanded={more} data-testid="more-filters">
-            ⚙️ More filters{extraCount ? ` · ${extraCount}` : ""}
+            <SlidersIcon size={16} />More filters{extraCount ? ` · ${extraCount}` : ""}
           </button>
           {anyActive && <button onClick={() => setF({ ...DEFAULTS, sort: f.sort })} className="ml-auto text-sm font-semibold text-slate-500 underline hover:text-slate-800">Clear all</button>}
         </div>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SearchIcon } from "@/components/Icons";
 
 /** The homepage search box: builds the same URL the Leads page reads its filters from. */
 export function HeroSearch({ states }: { states: [string, number][] }) {
@@ -21,9 +22,10 @@ export function HeroSearch({ states }: { states: [string, number][] }) {
   return (
     <form onSubmit={go} className="rounded-2xl bg-white p-3 shadow-2xl shadow-sky-900/20 ring-1 ring-slate-200 sm:p-4" data-testid="hero-search">
       <div className="grid gap-2 md:grid-cols-[1.5fr_1fr_1.1fr_1fr_auto]">
-        <label className="block">
+        <label className="relative block">
           <span className="sr-only">City, property or owner</span>
-          <input className="input-lg !text-base" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔎  City, property or owner" />
+          <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input className="input-lg !pl-11 !text-base" value={q} onChange={(e) => setQ(e.target.value)} placeholder="City, property or owner" />
         </label>
         <label className="block">
           <span className="sr-only">State</span>

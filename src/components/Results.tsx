@@ -4,6 +4,7 @@ import { isFlorida } from "@/lib/underwriting";
 import { verdict } from "@/lib/dealEdit";
 import { Stat, Badge, Section, KeyCard } from "./ui";
 import { usd, pct, x, compactUsd } from "@/lib/format";
+import { CheckIcon, XIcon } from "./Icons";
 
 export function KeyNumbers({ deal, r, m }: { deal: DealInput; r: R; m: MaxOffer }) {
   const v = verdict(deal, r);
@@ -11,7 +12,7 @@ export function KeyNumbers({ deal, r, m }: { deal: DealInput; r: R; m: MaxOffer 
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
       <div className={`col-span-2 rounded-2xl p-4 text-white shadow-sm md:col-span-1 ${v.pass ? "bg-emerald-600" : "bg-rose-600"}`}>
         <div className="text-xs font-semibold uppercase tracking-wide text-white/80">Verdict</div>
-        <div className="mt-1 text-3xl font-black">{v.pass ? "✓ PASS" : "✕ FAIL"}</div>
+        <div className="mt-1 flex items-center gap-1.5 text-3xl font-black">{v.pass ? <CheckIcon size={28} strokeWidth={3} /> : <XIcon size={28} strokeWidth={3} />}{v.pass ? "PASS" : "FAIL"}</div>
         <div className="text-xs text-white/90">{v.pass ? `Meets your ${deal.targets.targetIrrPct}% IRR & ${deal.financing.dscrTarget}x DSCR` : v.reasons.join(" · ")}</div>
       </div>
       <KeyCard label="Max offer" value={m.price > 0 ? compactUsd(m.price) : "—"} sub={m.price > 0 ? `${pct(m.vsAskingPct, 0)} vs asking` : "no price meets targets"} />

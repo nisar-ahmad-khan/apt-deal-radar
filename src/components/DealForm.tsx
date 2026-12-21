@@ -17,6 +17,7 @@ function Sub({ title, right, children }: { title: ReactNode; right?: ReactNode; 
   );
 }
 import { usd } from "@/lib/format";
+import { XIcon } from "@/components/Icons";
 
 export function AdvancedFields({ deal, onChange }: { deal: DealInput; onChange: (d: DealInput) => void }) {
   const set = <K extends keyof DealInput>(k: K, v: DealInput[K]) => onChange({ ...deal, [k]: v });
@@ -51,7 +52,7 @@ export function AdvancedFields({ deal, onChange }: { deal: DealInput; onChange: 
               <input className="input" type="number" value={u.count} onChange={(e) => setMix(i, { count: Number(e.target.value) })} />
               <input className="input" type="number" value={u.rent} onChange={(e) => setMix(i, { rent: Number(e.target.value) })} />
               <input className="input" type="number" value={u.sf} onChange={(e) => setMix(i, { sf: Number(e.target.value) })} />
-              <button aria-label="remove" className="text-slate-400 hover:text-rose-600" onClick={() => onChange({ ...deal, unitMix: deal.unitMix.filter((_, j) => j !== i) })}>✕</button>
+              <button aria-label="remove" className="flex h-9 w-9 items-center justify-center text-slate-400 hover:text-rose-600" onClick={() => onChange({ ...deal, unitMix: deal.unitMix.filter((_, j) => j !== i) })}><XIcon size={16} /></button>
             </div>
           ))}
         </div>

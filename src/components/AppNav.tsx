@@ -3,12 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
+import { SearchIcon, CalculatorIcon, ClipboardIcon, UserIcon } from "@/components/Icons";
 
 /** The whole app is three steps: find a lead, analyze it, keep the ones worth pursuing. */
 const TABS = [
-  ["/app/distressed", "Leads", "🔎"],
-  ["/app", "Analyze", "🧮"],
-  ["/app/deals", "My deals", "📋"],
+  ["/app/distressed", "Leads", SearchIcon],
+  ["/app", "Analyze", CalculatorIcon],
+  ["/app/deals", "My deals", ClipboardIcon],
 ] as const;
 
 const isActive = (path: string, href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
@@ -23,7 +24,7 @@ function AccountMenu() {
   const signOut = async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/login"; };
   return (
     <div className="relative">
-      <button aria-label="Account" onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-slate-100">👤</button>
+      <button aria-label="Account" onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-slate-100"><UserIcon size={22} className="text-slate-700" /></button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
@@ -63,9 +64,9 @@ export function AppNav() {
 
       {/* Mobile bottom tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {TABS.map(([href, label, icon]) => (
+        {TABS.map(([href, label, Icon]) => (
           <Link key={href} href={href} className={`flex min-h-16 flex-col items-center justify-center text-xs font-semibold ${isActive(path, href) ? "text-[color:var(--brand)]" : "text-slate-400"}`}>
-            <span className="text-xl" aria-hidden>{icon}</span>{label}
+            <Icon size={22} className="mb-0.5" />{label}
           </Link>
         ))}
       </nav>

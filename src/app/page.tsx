@@ -8,13 +8,14 @@ import { getStore } from "@/lib/db";
 import { SESSION_COOKIE, verifySession, sessionSecret } from "@/lib/session";
 import { compactUsd } from "@/lib/format";
 import type { DistressedDeal } from "@/lib/distressed";
+import { RadarIcon, CalculatorIcon, ClipboardIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
 
 const STEPS = [
-  { icon: "📡", t: "Find a lead", d: "Apartment loans coming due, pulled every day from SEC and HUD filings. Florida leads include the owner and their mailing address." },
-  { icon: "🧮", t: "Analyze it", d: "See the verdict, the most you should offer, and what breaks the deal under stress. Every estimate is marked so you know what to confirm." },
-  { icon: "📋", t: "Keep the good ones", d: "Save deals, track where each one stands, and write an offer memo with LOI points in one click." },
+  { icon: RadarIcon, t: "Find a lead", d: "Apartment loans coming due, pulled every day from SEC and HUD filings. Florida leads include the owner and their mailing address." },
+  { icon: CalculatorIcon, t: "Analyze it", d: "See the verdict, the most you should offer, and what breaks the deal under stress. Every estimate is marked so you know what to confirm." },
+  { icon: ClipboardIcon, t: "Keep the good ones", d: "Save deals, track where each one stands, and write an offer memo with LOI points in one click." },
 ];
 const SOURCES = ["SEC EDGAR commercial mortgage filings", "HUD insured multifamily loans", "Florida property roll", "FRED interest rates"];
 
@@ -166,7 +167,7 @@ export default async function Home() {
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {STEPS.map((f, i) => (
             <div key={f.t} className="card relative p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl text-2xl" style={{ background: "linear-gradient(135deg,#e0f2fe,#dcfce7)" }}>{f.icon}</div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl text-2xl" style={{ background: "linear-gradient(135deg,#e0f2fe,#dcfce7)", color: BRAND.primary }}><f.icon size={24} /></div>
               <p className="mt-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--sky)" }}>Step {i + 1}</p>
               <h3 className="text-lg font-bold" style={{ color: BRAND.primary }}>{f.t}</h3>
               <p className="mt-1 text-sm text-slate-600">{f.d}</p>
