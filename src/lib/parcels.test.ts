@@ -39,4 +39,12 @@ describe("offer letter", () => {
     expect(ltv).toBeGreaterThan(Math.round((r.loan.loanAmount / d.purchasePrice) * 100));
     expect(ltv).toBeLessThanOrEqual(d.financing.maxLtvPct);
   });
+
+  it("never offers a bigger loan at the offer price than at the asking price", () => {
+    const d = { ...applyParcel(exampleDeal(), phillippi), askingPrice: 4_900_000, purchasePrice: 4_900_000 };
+    const r = analyze(d), m = maxOffer(d);
+    const memo = templateMemo({ deal: d, results: r, maxOffer: m, stress: stressTests(d) });
+    const loan = Number(memo.split("\n").find((l) => l.includes("Financing contingency"))!.match(/loan ~\$([\d,]+)/)![1].replace(/,/g, ""));
+    expect(loan).toBeLessThanOrEqual(Math.round(r.loan.loanAmount) + 1);
+  });
 });
