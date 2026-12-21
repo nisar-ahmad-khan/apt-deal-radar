@@ -42,7 +42,7 @@ function PasswordInput({ value, onChange, autoComplete }: { value: string; onCha
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <input className="input-lg !pr-12" type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} required />
+      <input aria-label="Password" className="input-lg !pr-12" type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} required />
       <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
         {show ? <EyeOffIcon /> : <EyeIcon />}
       </button>
