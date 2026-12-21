@@ -19,7 +19,7 @@ export function LoginForm() {
     const res = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, name, email }) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error || "Sign-in failed"); setBusy(false); return; }
-    window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/app";
+    window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/app/distressed";
   };
   return (
     <div className="flex min-h-[100dvh] flex-col" style={{ background: BRAND.primary }}>

@@ -185,7 +185,9 @@ const shortDate = (iso: string) => {
 /** Plain-English one-liner, e.g. "Foreclosure auction Dec 3 · 24 units · Sarasota". */
 export function leadHeadline(l: { caseType: string; auctionDate?: string; maturityDate?: string; filingDate: string; units: number; county: string; state?: string; address: string }, today?: string): string {
   const st = leadStatus(l, today);
-  const what = st === "Maturing loan" ? `Loan maturing${l.maturityDate ? ` ${shortDate(l.maturityDate)}` : ""}`
+  const todayIso = today ?? new Date().toISOString().slice(0, 10);
+  const what = st === "Maturing loan"
+    ? (l.maturityDate && l.maturityDate < todayIso ? `Loan matured ${shortDate(l.maturityDate)}` : `Loan maturing${l.maturityDate ? ` ${shortDate(l.maturityDate)}` : ""}`)
     : st === "Auction scheduled" ? `Foreclosure auction ${shortDate(l.auctionDate!)}`
     : st === "Sold" ? `Sold at foreclosure${l.auctionDate ? ` ${shortDate(l.auctionDate)}` : ""}`
     : st === "Pre-foreclosure" ? `Pre-foreclosure filed${l.filingDate ? ` ${shortDate(l.filingDate)}` : ""}`

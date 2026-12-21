@@ -1,13 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
 import type { DealInput, Results as R, MaxOffer, StressResult } from "@/lib/underwriting";
 import { isFlorida } from "@/lib/underwriting";
 import { verdict } from "@/lib/dealEdit";
-import { compMetrics, summarizeComps, Comp } from "@/lib/comps";
-import { estimateConstruction, CONSTRUCTION_DEFAULTS, suggestedDepreciationPct } from "@/lib/construction";
 import { Stat, Badge, Section, KeyCard } from "./ui";
-import { MarketTable } from "./MarketPanel";
 import { usd, pct, x, compactUsd } from "@/lib/format";
 
 export function KeyNumbers({ deal, r, m }: { deal: DealInput; r: R; m: MaxOffer }) {
@@ -24,43 +19,6 @@ export function KeyNumbers({ deal, r, m }: { deal: DealInput; r: R; m: MaxOffer 
       <KeyCard label="Cash-on-cash" value={pct(r.cashOnCashPct, 1)} sub="year 1" tone={r.cashOnCashPct < 0 ? "bad" : undefined} />
       <KeyCard label="DSCR" value={x(r.dscr)} sub={`lender min ${deal.financing.dscrTarget}x`} tone={r.dscr < 1.2 ? "bad" : r.dscr < 1.3 ? "warn" : "good"} />
       <KeyCard label="5-yr IRR" value={pct(r.irrPct, 1)} sub={`target ${deal.targets.targetIrrPct}%`} tone={r.irrPct >= deal.targets.targetIrrPct ? "good" : "bad"} />
-    </div>
-  );
-}
-
-function CompsSummary({ deal, r }: { deal: DealInput; r: R }) {
-  const [comps, setComps] = useState<Comp[] | null>(null);
-  useEffect(() => { fetch("/api/comps").then((x) => x.json()).then((j) => setComps(j.comps)).catch(() => setComps([])); }, []);
-  if (!comps) return <p className="text-sm text-slate-500">Loading…</p>;
-  const units = deal.unitMix.reduce((a, u) => a + u.count, 0);
-  const ms = comps.map((c) => compMetrics({ ...c, noi: c.noi ?? NaN, reportedCapPct: c.reportedCapPct ?? NaN, units: c.units ?? NaN, sf: c.sf ?? NaN }, r.noi / units));
-  const s = summarizeComps(ms, { units, sf: r.totalSf, noi: r.noi });
-  return (
-    <div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Median $/unit" value={usd(s.medianPricePerUnit)} sub={`subject ${usd(r.pricePerUnit)}`} />
-        <Stat label="Median $/sf" value={usd(s.medianPricePerSf)} sub={`subject ${usd(r.pricePerSf)}`} />
-        <Stat label="Median cap" value={pct(s.medianCapPct)} sub={`subject ${pct(r.goingInCapPct)}`} />
-        <Stat label="Value by comps" value={compactUsd(s.impliedValueByPpu)} sub={`${s.count} comps`} />
-      </div>
-      <Link href="/app/comps" className="mt-2 inline-block text-sm font-semibold text-sky-700">Open comps →</Link>
-    </div>
-  );
-}
-
-function BuildCostSummary({ deal }: { deal: DealInput }) {
-  const units = deal.unitMix.reduce((a, u) => a + u.count, 0);
-  const sf = deal.unitMix.reduce((a, u) => a + u.count * u.sf, 0) / Math.max(1, units);
-  const c = estimateConstruction({ ...CONSTRUCTION_DEFAULTS.garden, units, avgUnitSf: Math.round(sf), depreciationPct: suggestedDepreciationPct(deal.yearBuilt) }, deal.askingPrice);
-  return (
-    <div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Stat label="New build / unit" value={usd(c.perUnit)} sub="garden, FL defaults" />
-        <Stat label="Asking vs new" value={pct(c.askingVsNewPct, 0)} tone={c.askingVsNewPct < 75 ? "good" : undefined} />
-        <Stat label="Depreciated RC" value={compactUsd(c.depreciatedReplacementCost)} />
-      </div>
-      <p className="mt-2 text-xs text-slate-500">{c.verdict}</p>
-      <Link href="/app/construction" className="mt-1 inline-block text-sm font-semibold text-sky-700">Edit build-cost assumptions →</Link>
     </div>
   );
 }
@@ -161,9 +119,6 @@ export function ResultsPanel({ deal, r, m, stress, zip }: { deal: DealInput; r: 
       </Section>
       )}
 
-      <Section title="Comps" preview="sales & cap rates"><CompsSummary deal={deal} r={r} /></Section>
-      <Section title="Market data" preview="rents & rates with sources"><MarketTable county={deal.county} zip={zip} subjectRents={deal.unitMix} /></Section>
-      <Section title="Build cost" preview="replacement cost vs asking"><BuildCostSummary deal={deal} /></Section>
     </div>
   );
 }
