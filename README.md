@@ -12,7 +12,7 @@ Next.js 15 (App Router, TypeScript) + Tailwind v4 · installable PWA · local JS
 
 ```bash
 npm install
-cp .env.example .env.local     # set INVITE_CODES + SESSION_SECRET to sign in
+cp .env.example .env.local     # set SESSION_SECRET, then create an account at /signup
 npm run dev                    # http://localhost:3000
 # production
 npm run build && npm start
@@ -20,7 +20,7 @@ npm run build && npm start
 npm test
 # screenshots (needs a running server + Chrome/Chromium)
 BASE_URL=http://localhost:3000 npm run screenshots
-BASE_URL=http://localhost:3210 INVITE_CODE=<one code> node scripts/screenshots-v11.mjs   # v1.1 mobile set
+BASE_URL=http://localhost:3210 node scripts/screenshots-v11.mjs   # v1.1 mobile set
 # temporary public share link (Pinggy free, reconnects hourly; current URL -> /workspace/aptapp-share-url.txt)
 nohup setsid scripts/share-tunnel.sh &
 node scripts/verify-public.mjs <public-url>   # checks gated page -> login form
@@ -45,7 +45,7 @@ On first run `data/db.json` is created and seeded with clearly labeled EXAMPLE c
 | Saved deal pipeline with statuses | ✅ |
 | Credits meter (plans from `src/pricing.json`) + Stripe Checkout (REST, no SDK) + signed Stripe webhook | ✅ (stub when unset) |
 | Landing/pricing, PWA manifest, icons, service worker | ✅ |
-| Invite-only login: code + name + email → HMAC-signed `yw_session` cookie (30 days, httpOnly); middleware gates every page (→ `/login?next=`) and API (401) except `/`, `/login`, auth routes, Stripe webhook and Wren `POST /api/distressed` (own secret); deals/usage keyed by email | ✅ v1.1 `src/lib/session.ts`, `src/middleware.ts` |
+| Accounts: sign up with name + email + password (scrypt hash in `users.password_hash`), sign in with email + password → HMAC-signed `yw_session` cookie (30 days, httpOnly); middleware gates every page (→ `/login?next=`) and API (401) except `/`, `/login`, auth routes, Stripe webhook and Wren `POST /api/distressed` (own secret); deals/usage keyed by email | ✅ v1.1 `src/lib/session.ts`, `src/middleware.ts` |
 | Full-screen onboarding tour (5 screens, arrow button, dots, Skip, "Connect with Grok Bot"), shown once per user, replay from menu or Plan & settings | ✅ v1.1 `src/components/Onboarding.tsx` |
 | Key-numbers-first results (Verdict, Max Offer, Cap, CoC, DSCR, 5-yr IRR) + collapsible detail sections; short form + "Advanced assumptions"; same treatment on Comps/Market/Distressed/Plan; mobile bottom tab bar, 44px+ targets | ✅ v1.1 |
 | App-store readiness: PWA manifest w/ screenshots, Capacitor config, PWABuilder steps | ✅ v1.1 `MOBILE.md` |
@@ -73,11 +73,10 @@ On first run `data/db.json` is created and seeded with clearly labeled EXAMPLE c
 
 ## Environment variables
 
-See `.env.example`. Only `INVITE_CODES` and `SESSION_SECRET` are needed to sign in.
+See `.env.example`. Only `SESSION_SECRET` is needed to sign in (plus the Supabase keys in production).
 
 | Var | Purpose |
 |---|---|
-| `INVITE_CODES` | Comma-separated invite codes (case-insensitive). Remove a code to stop new sign-ins with it. |
 | `SESSION_SECRET` | ≥32 random chars; signs session cookies. **Required in production** (dev has a fallback). Rotate to sign everyone out. |
 | `INSECURE_COOKIES` | Set to `1` only to test a production build over plain http (drops the `Secure` flag). |
 | `NEXT_PUBLIC_GROK_BOT_URL` | Override the onboarding "Connect with Grok Bot" link. Default: device-aware official links in `src/config/links.ts`. |
@@ -143,7 +142,7 @@ Other endpoints: `GET /api/distressed`, `DELETE /api/distressed/:id`, `POST /api
 ## Deploy to Vercel
 
 1. Push this folder to a Git repo and import it in Vercel (framework: Next.js, defaults are fine).
-2. Add env vars from `.env.example` in Project → Settings → Environment Variables (at minimum `INVITE_CODES`, `SESSION_SECRET`, `WREN_WEBHOOK_SECRET`; add `LLM_API_KEY`, `HUD_API_TOKEN`, `CENSUS_API_KEY`, Stripe keys as you get them).
+2. Add env vars from `.env.example` in Project → Settings → Environment Variables (at minimum `SESSION_SECRET`, `WREN_WEBHOOK_SECRET`; add `LLM_API_KEY`, `HUD_API_TOKEN`, `CENSUS_API_KEY`, Stripe keys as you get them).
 3. **Storage:** Vercel's filesystem is ephemeral/read-only, so the JSON store is for local/demo only. Before real users, implement `Store` (`src/lib/db.ts`) on Supabase (tables: `users`, `deals`, `comps`, `distressed`, `usage` — same shapes as the TS interfaces) and swap `getStore()`. For a quick demo deploy you can set `DB_PATH=/tmp/db.json` (resets on cold start).
 4. Stripe: create Products/Prices ($49 Scout, $99 Pro, $249 Team), set `STRIPE_PRICE_ID*`, add a webhook to `https://<app>/api/stripe/webhook` for `checkout.session.completed`, set `STRIPE_WEBHOOK_SECRET`.
 5. Point Wren at `https://<app>/api/distressed` with the shared secret.
@@ -151,7 +150,7 @@ Other endpoints: `GET /api/distressed`, `DELETE /api/distressed/:id`, `POST /api
 ## Moving to Supabase (next iteration)
 
 - Implement the `Store` interface with `@supabase/supabase-js`; keep the route handlers unchanged.
-- Replace the invite-code login (`src/lib/session.ts`, `src/lib/auth.ts → getSessionUser()`) with Supabase Auth (magic link); keep `requireUserId()` as the single call site, and enforce row-level security on `user_id` (today = normalized email).
+- Optionally move email + password sign-in (`src/lib/password.ts`, `src/app/api/auth/*`) to Supabase Auth; keep `requireUserId()` as the single call site, and enforce row-level security on `user_id` (today = normalized email).
 - Credits: `usage` rows already carry `prompt_tokens`, `completion_tokens`, `cost_usd`, `period` — sum per period for the meter, add a `credit_grants` table for packs.
 
 ## Project layout

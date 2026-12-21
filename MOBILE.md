@@ -43,7 +43,7 @@ Icons/splash: `npx @capacitor/assets generate --iconBackgroundColor '#0F2A44'` u
 ## Store review tips
 - Apple guideline 4.2 (minimum functionality): a pure website wrapper can be rejected. Make sure the app shows
   real native value: installable home-screen app, offline page, push/alerts (planned), and that reviewers can sign in —
-  **give Apple a working invite code + test email in App Review notes**.
+  **give Apple a working test email + password in App Review notes**.
 - Apple 3.1.1: digital subscriptions sold *inside* the iOS app must use In-App Purchase. Simplest v1: don't show
   the Subscribe buttons in the iOS app (users subscribe on the web), or add IAP later.
 - Google Play (new personal accounts): closed test with **12+ testers for 14 days** before production.

@@ -3,8 +3,8 @@
 This guide is for someone who doesn't write code. Each step lists roughly what it **costs** and how much **time** it takes.
 The steps are in order: (A) share the beta today, (B) a permanent private website, (C) turn on AI memos and payments, (D) the app stores.
 
-> **Your invite codes** are in `/workspace/aptapp-invites.txt` (5 codes). Give **one code per tester**.
-> Testers sign in with the code plus their own name and email. Each tester only sees their own deals.
+> **Accounts:** testers create their own account at `/signup` with their name, email and a password, then sign in with email and password.
+> Each tester only sees their own deals.
 
 ---
 
@@ -12,9 +12,9 @@ The steps are in order: (A) share the beta today, (B) a permanent private websit
 
 1. **Get the current link.** Open `/workspace/aptapp-share-url.txt`. The first line is the `https://…pinggy-free.link` address. **Always re-read this file right before you send it** — the address changes.
    *Cost: free. Time: 1 min.*
-2. **Send each tester three things:** the link, one invite code (from `/workspace/aptapp-invites.txt`), and this note:
-   "Open the link on your phone. On the first page, which is a Pinggy warning (not the app), tap **Enter site**. Then type your invite code, name and email."
-   There is no password to type. The warning page appears once per browser.
+2. **Send each tester two things:** the link and this note:
+   "Open the link on your phone. On the first page, which is a Pinggy warning (not the app), tap **Enter site**. Then tap **Sign up** and create an account with your name, email and a password."
+   The warning page appears once per browser.
    *Cost: free. Time: 1 min per tester.*
 3. **Know the limits.** This link is **temporary**:
    - The free Pinggy service expires each link after **about 60 minutes**. A script on the box (`scripts/share-tunnel.sh`) reconnects and health-checks the URL, but the **address usually changes**. If a tester says the link is dead, re-read the file and send the new one.
@@ -38,24 +38,23 @@ The steps are in order: (A) share the beta today, (B) a permanent private websit
    - *Time: 10 min.*
 3. **Add the settings ("Environment Variables") in Vercel.**
    - Go to Project → **Settings → Environment Variables** and add each one:
-     - `INVITE_CODES`: your codes separated by commas (copy them from the invites file). Add or remove codes here any time.
      - `SESSION_SECRET`: a long random string, at least 32 characters. Changing it signs everyone out.
-     - `WREN_WEBHOOK_SECRET`: the shared secret your Wren court-docket bot sends (it's in the invites file).
+     - `WREN_WEBHOOK_SECRET`: the shared secret your Wren court-docket bot sends.
      - `APP_URL`: your site address, such as `https://app.yourdomain.com`.
    - Then click **Deploy**.
    - *Cost: free. Time: 10 min.*
 4. **Set up a real database (Supabase).**
    - The beta saves data in a file, and **Vercel wipes that file** on every deploy or restart. Fine for a demo, but not for real users.
    - Go to supabase.com, then **New project** (free tier).
-   - Then ask a developer or an agent: "swap the JSON `Store` in `src/lib/db.ts` for Supabase, and replace invite-code login with Supabase Auth magic links." The code is already set up for this swap.
+   - Then ask a developer or an agent: "swap the JSON `Store` in `src/lib/db.ts` for Supabase." (Already done in this repo: run `supabase/schema.sql`.) The code is already set up for this swap.
    - *Cost: free tier (paid plans start around $25/month when you grow). Time: 1–3 hours of developer or agent work.*
 5. **Buy a custom domain (optional but recommended).**
    - Buy something like `yieldwren.com` at Cloudflare Registrar, Namecheap or Porkbun.
    - In Vercel go to **Settings → Domains → Add**, then copy the 1–2 DNS records Vercel shows you into your registrar's site.
    - *Cost: about **$12/year**. Time: 15 min, plus up to an hour for it to start working.*
 6. **Invite testers.**
-   - Send your domain and one code each.
-   - To cut off a tester, delete their code from `INVITE_CODES` and redeploy. Existing sessions last up to 30 days, so to sign everyone out right away, also change `SESSION_SECRET`.
+   - Send your domain. Testers sign up themselves.
+   - To cut off a tester, delete their row from the Supabase `users` table. Sessions last up to 30 days, so to sign everyone out right away, also change `SESSION_SECRET`.
    - *Cost: free. Time: 2 min.*
 
 ---
@@ -100,7 +99,7 @@ Do part B first. The phone apps are thin wrappers that open your **live website*
    - Invite your beta testers' Gmail addresses to the closed test early.
 5. **Submit for review.** Apple usually takes 1–3 days and Google a few hours to a few days.
 6. **Review tips to avoid rejection.**
-   - Put a **working invite code and test email** in Apple's "App Review Information" notes. Reviewers must be able to sign in.
+   - Put a **working test email and password** in Apple's "App Review Information" notes. Reviewers must be able to sign in.
    - Apple rejects apps that are "just a website" (guideline 4.2). Mention the home-screen install, offline page and saved pipeline, and show the onboarding.
    - Apple requires In-App Purchase for subscriptions sold *inside* the iPhone app (guideline 3.1.1). The simplest v1 is to have people subscribe on the website and not show the Subscribe button in the iPhone app.
    - Add "Not investment, legal or tax advice" to the store description (the app already shows it).

@@ -211,6 +211,16 @@ export class SupabaseStore implements Store {
     return data ? toUser(data) : { id, email: `${id}@local`, planId: DEFAULT_PLAN_ID };
   }
 
+  async getPasswordHash(email: string) {
+    const r = checkMaybe(await this.sb.from("users").select("id, password_hash").eq("id", email).maybeSingle());
+    return { exists: !!r, hash: r?.password_hash ? String(r.password_hash) : undefined };
+  }
+
+  async registerUser(email: string, name: string, passwordHash: string): Promise<User> {
+    await this.ensureUser(email, name);
+    return toUser(check(await this.sb.from("users").update({ password_hash: passwordHash }).eq("id", email).select("*").single()));
+  }
+
   async ensureUser(email: string, name: string): Promise<User> {
     const now = new Date().toISOString();
     const existing = checkMaybe(await this.sb.from("users").select("*").eq("id", email).maybeSingle());

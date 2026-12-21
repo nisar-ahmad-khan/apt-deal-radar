@@ -1,9 +1,9 @@
-// v1.1 screenshots (mobile-first). Usage: BASE_URL=http://localhost:3210 INVITE_CODE=... node scripts/screenshots-v11.mjs
+// v1.1 screenshots (mobile-first). Usage: BASE_URL=http://localhost:3210 node scripts/screenshots-v11.mjs
 import { chromium } from "playwright-core";
 import fs from "fs";
 const BASE = process.env.BASE_URL || "http://localhost:3000";
-const CODE = process.env.INVITE_CODE;
-if (!CODE) throw new Error("INVITE_CODE env required");
+// Each run signs up a fresh demo account (name + email + password).
+const PASSWORD = "Demo-pass-2026";
 const OUT = "screenshots/v1.1";
 fs.mkdirSync(OUT, { recursive: true });
 const exe = process.env.CHROME_PATH || ["/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
@@ -24,7 +24,8 @@ const shot = async (n, full = false) => {
 await p.goto(`${BASE}/app`, { waitUntil: "networkidle" });
 if (!p.url().includes("/login")) throw new Error("gate failed: " + p.url());
 await shot("01-login");
-await p.fill('input[autocomplete="off"]', CODE);
+await p.goto(`${BASE}/signup`, { waitUntil: "networkidle" });
+await p.fill('input[autocomplete="new-password"]', PASSWORD);
 await p.fill('input[autocomplete="name"]', "Raymond Demo");
 await p.fill('input[type="email"]', `demo+${Date.now()}@yieldwren.test`);
 await p.click('button:has-text("Enter")');
@@ -69,7 +70,8 @@ const dp = await d.newPage();
 await dp.goto(`${BASE}/`, { waitUntil: "networkidle" });
 await dp.screenshot({ path: `${OUT}/20-desktop-landing.png` }); log("20-desktop-landing");
 await dp.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-await dp.fill('input[autocomplete="off"]', CODE);
+await dp.goto(`${BASE}/signup`, { waitUntil: "networkidle" });
+await dp.fill('input[autocomplete="new-password"]', PASSWORD);
 await dp.fill('input[autocomplete="name"]', "Desk Demo");
 await dp.fill('input[type="email"]', `desk+${Date.now()}@yieldwren.test`);
 await dp.click('button:has-text("Enter")');

@@ -7,6 +7,6 @@ await p.goto(U + '/app', { waitUntil: 'networkidle' });
 const enter = p.getByRole('button', { name: /Enter site/i });
 if (await enter.count()) { console.log('tunnel interstitial shown -> Enter site'); await p.screenshot({ path: 'screenshots/v1.1/30-public-link-interstitial.png' }); await enter.click(); await p.waitForTimeout(4000); if (!/login/.test(p.url())) await p.goto(U + '/app', { waitUntil: 'networkidle' }); }
 await p.waitForSelector('input[placeholder="YW-XXXX-XXXX"]', { timeout: 20000 });
-console.log('final url', p.url(), '| invite field visible');
+console.log('final url', p.url(), '| sign-in form visible');
 await p.screenshot({ path: 'screenshots/v1.1/31-public-link-login.png' });
 await b.close();

@@ -1,11 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession, sessionSecret } from "@/lib/session";
 
-const PUBLIC_PAGES = new Set(["/", "/login", "/privacy", "/terms"]);
-const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/logout", "/api/stripe/webhook", "/api/grok/ping", "/api/alerts/run"]);
+const PUBLIC_PAGES = new Set(["/", "/login", "/signup", "/privacy", "/terms"]);
+const AUTH_PAGES = new Set(["/login", "/signup"]);
+const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/stripe/webhook", "/api/grok/ping", "/api/alerts/run"]);
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (AUTH_PAGES.has(pathname)) {
+    // Already signed in: skip the form and go where they were headed.
+    if (!(await verifySession(req.cookies.get(SESSION_COOKIE)?.value, sessionSecret()))) return NextResponse.next();
+    const next = req.nextUrl.searchParams.get("next");
+    const url = req.nextUrl.clone();
+    url.pathname = next && next.startsWith("/") && !next.startsWith("//") ? next.split("?")[0] : "/";
+    url.search = next && next.includes("?") && next.startsWith("/") && !next.startsWith("//") ? `?${next.split("?").slice(1).join("?")}` : "";
+    return NextResponse.redirect(url);
+  }
   if (PUBLIC_PAGES.has(pathname) || PUBLIC_API.has(pathname)) return NextResponse.next();
   // Lead webhook keeps its own auth (per-user Grok Bot token or shared Wren secret).
   if (pathname === "/api/distressed" && req.method === "POST") return NextResponse.next();

@@ -64,15 +64,6 @@ export async function verifySession(token: string | undefined | null, secret: st
   }
 }
 
-/** Invite codes from env INVITE_CODES (comma separated), case-insensitive. */
-export function inviteCodes(): string[] {
-  return (process.env.INVITE_CODES || "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
-}
-export function isValidInvite(code: string): boolean {
-  const c = code.trim().toUpperCase();
-  return !!c && inviteCodes().some((x) => timingSafeEq(x, c));
-}
-
 export function normalizeEmail(e: string): string | null {
   const s = e.trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) && s.length <= 200 ? s : null;

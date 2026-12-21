@@ -3,30 +3,30 @@
 Short orientation for the developer who will "button up" the app. Read LAUNCH-GUIDE.md (owner-facing, plain English) and MOBILE.md (store wrappers) too. README.md has the webhook spec and Vercel/Supabase notes.
 
 ## What it is
-YieldWren: "Underwrite any apartment deal in minutes, and see the distressed ones first." An invite-only PWA for multifamily investors (Florida focus): underwriting engine, AI memo, comps, market data, a Distressed (pre-foreclosure/foreclosure) lead feed, and a per-user "Connect Grok Bot" flow where the user's own Grok Bot posts leads back to a personal webhook. Plans: Free trial (3 memos), Scout $49, Pro $99, Team $249 (src/pricing.json).
+YieldWren: "Underwrite any apartment deal in minutes, and see the distressed ones first." A PWA for multifamily investors (Florida focus): underwriting engine, AI memo, comps, market data, a Distressed (pre-foreclosure/foreclosure) lead feed, and a per-user "Connect Grok Bot" flow where the user's own Grok Bot posts leads back to a personal webhook. Plans: Free trial (3 memos), Scout $49, Pro $99, Team $249 (src/pricing.json).
 
 ## Stack
 - Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4. PWA (public/sw.js, src/app/manifest.ts).
 - Persistence: single local JSON file (src/lib/db.ts, default data/db.json) behind a `Store` interface.
-- Auth: invite code + name + email -> signed HS256 session cookie (src/lib/session.ts, src/middleware.ts). No passwords, no real email verification.
+- Auth: sign up at /signup with name + email + password; sign in at /login with email + password. Passwords are scrypt-hashed in users.password_hash (src/lib/password.ts, src/app/api/auth/*). Session = signed HS256 cookie (src/lib/session.ts, src/middleware.ts). No email verification or password reset yet.
 - Tests: Vitest (4 files, 58 tests). Mobile wrapper config: Capacitor (capacitor.config.json, mobile-shell/).
 - Node 20+ (developed on Node 24).
 
 ## Run locally
 ```bash
 npm ci
-cp .env.example .env.local      # set at least INVITE_CODES and SESSION_SECRET
+cp .env.example .env.local      # set at least SESSION_SECRET
 npm run dev                     # http://localhost:3000
 # production build
 npm run build && npx next start -p 3210
 ```
-Log in at /login with any name and email plus one of your INVITE_CODES. Behind plain http in a production build, set INSECURE_COOKIES=1 (the session cookie is Secure otherwise).
+Create an account at /signup, then sign in at /login. Behind plain http in a production build, set INSECURE_COOKIES=1 (the session cookie is Secure otherwise).
 
 ## Tests
-`npm test` (vitest run). Expect 58 passing: underwriting math, comps/FL DOR loader, construction, distressed feed parsing, memo, session/invite, Grok search validation, notifications, plans.
+`npm test` (vitest run). Expect 58 passing: underwriting math, comps/FL DOR loader, construction, distressed feed parsing, memo, session/passwords, Grok search validation, notifications, plans.
 
 ## Environment variables
-See .env.example (all blank). Required: INVITE_CODES, SESSION_SECRET. Everything else is optional and degrades gracefully (below).
+See .env.example (all blank). Required: SESSION_SECRET. Everything else is optional and degrades gracefully (below).
 
 ## What is mocked / EXAMPLE data without keys
 | Variable | When blank |
@@ -45,7 +45,7 @@ Login API, session cookie, /api/me, deals save/list, memo (template) saved to a 
 ## Known gaps to button up
 1. **Database.** Local JSON file, single process, wiped on Vercel (ephemeral FS). Implement `Store` (src/lib/db.ts) on Supabase/Postgres and swap getStore(). Tables per README: users, deals, comps, distressed, usage (+ saved searches, notifications, grok tokens, credit_grants). Today user id = normalized email.
 2. **Permanent host.** Currently shared via a free Pinggy tunnel (scripts/share-tunnel.sh) whose URL changes about hourly. Deploy to Vercel (vercel.json has the daily cron), set APP_URL to the permanent https domain (each user's Grok Bot setup message embeds it; users must re-copy it after the move). The in-memory login rate limit (src/app/api/auth/login/route.ts) does not work across serverless instances and trusts x-forwarded-for; move it to a shared store.
-3. **Real auth.** Replace invite-code login with Supabase Auth (magic link), keeping requireUserId() as the single call site (src/lib/auth.ts). Enforce RLS on user_id.
+3. **Auth follow-ups.** Email verification and password reset (needs an email sender), or move to Supabase Auth, keeping requireUserId() as the single call site (src/lib/auth.ts). Enforce RLS on user_id.
 4. **Stripe billing.** Create the $49/$99/$249 prices, set STRIPE_* vars, add the webhook (checkout.session.completed). Not yet handled: subscription updates/cancellations/failed payments, customer portal, credit packs, removal of the demo plan switcher.
 5. **Support mailbox.** support@yieldwren.com is listed in /privacy and /terms and MOBILE.md but no mailbox exists. Also have a lawyer review /privacy and /terms (plain-English drafts).
 6. **App Store / Google Play.** Capacitor config points at https://app.yieldwren.com (placeholder, set the real URL). Needs Apple/Google developer accounts, native push (@capacitor/push-notifications, APNs/Firebase, device tokens stored server-side, send from ingestLeads()), and 6.7"/6.9" store screenshots (1290x2796; current ones are 780x1688). Apple guideline 4.2 (minimum functionality) risk: see MOBILE.md.

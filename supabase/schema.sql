@@ -13,7 +13,8 @@ create table if not exists public.users (
   grok_token text unique,
   grok_connected_at text,
   grok_last_seen_at text,
-  distressed_seen_at text
+  distressed_seen_at text,
+  password_hash text
 );
 
 create table if not exists public.deals (
@@ -188,3 +189,6 @@ alter table public.distressed add column if not exists noi double precision;    
 alter table public.distressed add column if not exists operating_expenses double precision; -- annual
 alter table public.distressed add column if not exists financials_end_date text;            -- period end of the statement
 alter table public.distressed add column if not exists financials_basis text;               -- 'most recent', '... annualized', or 'underwritten at securitization'
+
+-- Email + password accounts (see add_user_passwords.sql)
+alter table public.users add column if not exists password_hash text;

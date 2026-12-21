@@ -1,10 +1,10 @@
 // v1.2 screenshots: Grok Bot connect, distressed search/leads, alerts, account deletion, legal pages.
-// Usage: BASE_URL=http://localhost:3210 INVITE_CODE=... node scripts/screenshots-v12.mjs
+// Usage: BASE_URL=http://localhost:3210 node scripts/screenshots-v12.mjs
 import { chromium } from "playwright-core";
 import fs from "fs";
 const BASE = process.env.BASE_URL || "http://localhost:3210";
-const CODE = process.env.INVITE_CODE;
-if (!CODE) throw new Error("INVITE_CODE env required");
+// Each run signs up a fresh demo account (name + email + password).
+const PASSWORD = "Demo-pass-2026";
 const OUT = "screenshots/v1.2";
 fs.mkdirSync(OUT, { recursive: true });
 const exe = process.env.CHROME_PATH || ["/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
@@ -25,7 +25,8 @@ const api = (path, method = "GET", body, headers = {}) => p.evaluate(async ([pat
 }, [path, method, body, headers]);
 
 await p.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-await p.fill('input[autocomplete="off"]', CODE);
+await p.goto(`${BASE}/signup`, { waitUntil: "networkidle" });
+await p.fill('input[autocomplete="new-password"]', PASSWORD);
 await p.fill('input[autocomplete="name"]', "Raymond Demo");
 await p.fill('input[type="email"]', `demo-v12+${Date.now()}@yieldwren.test`);
 await p.click('button:has-text("Enter")');

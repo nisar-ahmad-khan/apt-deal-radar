@@ -54,7 +54,7 @@ write_url() {
   cat > "$OUT" <<MSG
 $u
 Started: $started. Free Pinggy link lasts about 60 minutes; this script reconnects on its own, but the ADDRESS USUALLY CHANGES — always re-read this file before sending the link.
-Testers: open the URL on your phone, tap "Enter site" on the Pinggy warning page (shown once), then enter your invite code, name and email.
+Testers: open the URL on your phone, tap "Enter site" on the Pinggy warning page (shown once), then tap Sign up and create an account with your name, email and a password.
 This link only works while the box and this script are running. After a box restart, XFCE autostart brings both back (give it about a minute, then re-read this file).
 $extra
 MSG

@@ -67,11 +67,17 @@ interface DbShape {
   usage: UsageEvent[];
   searches: SavedSearch[];
   notifications: AppNotification[];
+  /** email → scrypt hash; kept apart from User so it never reaches the client */
+  passwords?: Record<string, string>;
 }
 
 export interface Store {
   getUser(id: string): Promise<User>;
   ensureUser(email: string, name: string): Promise<User>;
+  /** The stored password hash, or undefined when there is no such user or no password yet. */
+  getPasswordHash(email: string): Promise<{ exists: boolean; hash?: string }>;
+  /** Create the account, or set the password on an existing account that has none yet. */
+  registerUser(email: string, name: string, passwordHash: string): Promise<User>;
   setOnboarded(userId: string, done: boolean): Promise<void>;
   setPlan(userId: string, planId: string): Promise<void>;
   listDeals(userId: string): Promise<SavedDeal[]>;
@@ -143,6 +149,16 @@ class JsonStore implements Store {
   async getUser(id: string) {
     return this.read().users.find((u) => u.id === id) ?? { id, email: `${id}@local`, planId: DEFAULT_PLAN_ID };
   }
+  async getPasswordHash(email: string) {
+    return this.tx((db) => ({ exists: db.users.some((x) => x.id === email), hash: db.passwords?.[email] }));
+  }
+
+  async registerUser(email: string, name: string, passwordHash: string) {
+    const u = await this.ensureUser(email, name);
+    await this.tx((db) => { db.passwords = { ...(db.passwords ?? {}), [email]: passwordHash }; });
+    return u;
+  }
+
   async ensureUser(email: string, name: string) {
     return this.tx((db) => {
       const now = new Date().toISOString();
@@ -286,6 +302,6 @@ export function getStore(): Store {
   return store;
 }
 
-// Auth lives in lib/auth.ts (signed invite-session cookie); user id = tester email.
+// Auth lives in lib/auth.ts (signed session cookie after email + password sign-in); user id = email.
 
 export const newId = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;

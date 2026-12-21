@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { withUnits, withAvgRent, avgRent, totalUnits, verdict, withAskingPrice } from "./dealEdit";
-import { signSession, verifySession, isValidInvite, normalizeEmail } from "./session";
+import { signSession, verifySession, normalizeEmail } from "./session";
+import { hashPassword, verifyPassword, passwordProblem } from "./password";
 import { exampleDeal } from "@/data/exampleDeal";
 import { analyze } from "./underwriting";
 import { grokBotUrl, GROK_BOT_LINKS } from "@/config/links";
@@ -35,7 +36,7 @@ describe("deal edits (simplified form)", () => {
   });
 });
 
-describe("session + invites", () => {
+describe("session + passwords", () => {
   const secret = "test-secret-0123456789";
   it("signs and verifies; rejects tampering, wrong secret and expiry", async () => {
     const t = await signSession({ email: "a@b.com", name: "A" }, secret);
@@ -48,14 +49,23 @@ describe("session + invites", () => {
     expect(await verifySession(t, secret, Date.now() + 31 * 86400_000)).toBeNull();
     expect(await verifySession(undefined, secret)).toBeNull();
   });
-  it("invite codes from env, case-insensitive", () => {
-    process.env.INVITE_CODES = "YW-AAAA-1111, yw-bbbb-2222";
-    expect(isValidInvite("yw-aaaa-1111")).toBe(true);
-    expect(isValidInvite(" YW-BBBB-2222 ")).toBe(true);
-    expect(isValidInvite("YW-CCCC-3333")).toBe(false);
-    expect(isValidInvite("")).toBe(false);
-    delete process.env.INVITE_CODES;
-    expect(isValidInvite("YW-AAAA-1111")).toBe(false);
+  it("hashes passwords with a random salt and verifies them", async () => {
+    const h1 = await hashPassword("correct horse 42");
+    const h2 = await hashPassword("correct horse 42");
+    expect(h1).toMatch(/^scrypt\$16384\$8\$1\$/);
+    expect(h1).not.toBe(h2);
+    expect(h1).not.toContain("correct horse");
+    expect(await verifyPassword("correct horse 42", h1)).toBe(true);
+    expect(await verifyPassword("correct horse 43", h1)).toBe(false);
+    expect(await verifyPassword("correct horse 42", undefined)).toBe(false);
+    expect(await verifyPassword("correct horse 42", "garbage")).toBe(false);
+  });
+  it("password rules", () => {
+    expect(passwordProblem("short1")).toMatch(/at least 8/);
+    expect(passwordProblem("onlyletters")).toMatch(/letter and one number/);
+    expect(passwordProblem("12345678")).toMatch(/letter and one number/);
+    expect(passwordProblem("goodpass1")).toBeNull();
+    expect(passwordProblem("a1".repeat(65))).toMatch(/at most/);
   });
   it("normalizes email", () => {
     expect(normalizeEmail("  Ray@Example.COM ")).toBe("ray@example.com");
